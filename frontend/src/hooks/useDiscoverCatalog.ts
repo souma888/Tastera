@@ -51,10 +51,9 @@ export function useDiscoverCatalog(enabled: boolean) {
       setGenreFilter(filters.genreFilter);
       setLanguageFilter(filters.languageFilter);
     }
-    if (!enabled) return;
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [enabled]);
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;

@@ -215,10 +215,6 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
           <h1>Your taste is <span>connected.</span></h1>
           <p>Explore the genres that connect items you have saved and recommendation feedback you have given.</p>
         </div>
-        <div className="taste-stat">
-          <strong>{graph.trackedCount}</strong>
-          <span>SAVED + RATED</span>
-        </div>
       </header>
 
       <div className="taste-filters" aria-label="Filter taste map">

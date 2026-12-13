@@ -69,6 +69,13 @@ const navigationItems = [
 ] as const;
 
 type Page = (typeof navigationItems)[number][0];
+
+function readPageFromUrl(): Page {
+  if (window.location.hash === featuredConnectionHash) return "Discover";
+  const query = new URLSearchParams(window.location.search);
+  if (query.has("sharedShelf") || query.has("shared")) return "Collections";
+  return navigationItems.find(([page]) => page === query.get("page"))?.[0] ?? "Discover";
+}
 type RecommendationStrategy = "auto" | "genre" | "item_item";
 type SocialPrivacy = "private" | "friends" | "community";
 type CategoryMix = Record<CoreMediaCategory, number>;
@@ -390,9 +397,7 @@ function App() {
     isAuthOpen, setIsAuthOpen, isAccountInfoOpen, setIsAccountInfoOpen, authMode, setAuthMode,
     authEmail, setAuthEmail, authPassword, setAuthPassword, authError, setAuthError, isAuthBusy, setIsAuthBusy,
     clearCachedAccountData, requireSignIn: authRequireSignIn } = auth;
-  const [activePage, setActivePage] = useState<Page>(() =>
-    window.location.hash !== featuredConnectionHash && (new URLSearchParams(window.location.search).get("page") === "Collections" || new URLSearchParams(window.location.search).has("sharedShelf")) ? "Collections" : "Discover",
-  );
+  const [activePage, setActivePage] = useState<Page>(readPageFromUrl);
   const {
     category, setCategory, search, setSearch, searchMode, setSearchMode, pageNumber, setPageNumber,
     totalPages, totalItems, pageSize, setPageSize, setUnavailableMusicArtwork, catalog, isCatalogLoading,
@@ -434,10 +439,8 @@ function App() {
     function syncFeaturedConnection() {
       const open = window.location.hash === featuredConnectionHash;
       setFeaturedConnectionOpen(open);
-      if (open) {
-        setDashboardItem(null);
-        setActivePage("Discover");
-      }
+      setActivePage(readPageFromUrl());
+      if (open) setDashboardItem(null);
     }
 
     window.addEventListener("popstate", syncFeaturedConnection);
@@ -882,7 +885,7 @@ function App() {
     setRecommendationNextOffset(null);
     setSeenRecommendationIds([]);
     setIsRecommendationsLoading(false);
-    if (activePage === "Library") setActivePage("Discover");
+    if (activePage === "Library") navigate("Discover", true);
   }
 
   async function downloadAccountData() {
@@ -916,8 +919,27 @@ function App() {
     } catch (error) { setAccountDataNotice(error instanceof Error ? error.message : "Could not delete your account."); }
   }
 
-  function navigate(page: Page) {
-    setActivePage(page);
+  function navigate(page: Page, replace = false) {
+    if (page !== activePage) {
+      const url = new URL(window.location.href);
+      if (page === "Discover") url.searchParams.delete("page");
+      else url.searchParams.set("page", page);
+      if (page !== "Collections") {
+        url.searchParams.delete("shared");
+        url.searchParams.delete("sharedShelf");
+      }
+      if (page !== "Discover" && page !== "Library") {
+        for (const key of ["q", "media", "mode", "p", "lang", "genre"]) url.searchParams.delete(key);
+      }
+      if (url.hash === featuredConnectionHash || url.hash === "#connections") {
+        url.hash = "";
+        setFeaturedConnectionOpen(false);
+        setConnectionItem(null);
+      }
+      if (replace) window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
+      setActivePage(page);
+    }
 
     if (page !== "Discover" && page !== "Library") {
       setSearch("");

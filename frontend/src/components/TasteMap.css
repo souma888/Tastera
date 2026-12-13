@@ -36,20 +36,6 @@
   line-height: 1.7;
 }
 
-.taste-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.taste-stat strong {
-  color: var(--taste-purple);
-  font: 600 32px/1 var(--font-heading);
-}
-
-.taste-stat span,
 .constellation-label,
 .constellation-legend,
 .detail-kind,
@@ -57,10 +43,6 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.3px;
-}
-
-.taste-stat span {
-  color: var(--text-muted);
 }
 
 .taste-filters {
@@ -515,6 +497,28 @@
   line-height: 1.6;
 }
 
+@media (min-width: 1100px) {
+  .taste-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 300px);
+  }
+
+  .taste-canvas {
+    block-size: auto;
+    aspect-ratio: 1.55;
+    max-block-size: 74svh;
+  }
+
+  .taste-detail {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    contain: size;
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  .taste-related-items { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 760px) {
   .taste-heading { align-items: flex-start; }
   .taste-canvas { block-size: clamp(380px, 62svh, 500px); }
@@ -537,10 +541,6 @@
 
   .taste-heading p {
     font-size: 12px;
-  }
-
-  .taste-stat strong {
-    font-size: 24px;
   }
 
   .taste-node {
