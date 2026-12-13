@@ -190,23 +190,25 @@ export default function DiscoverDashboard({
   return (
     <section className="discover-dashboard" aria-label="Discover dashboard">
       <header className="discover-intro">
-        <h1>Follow what you love into another medium.</h1>
-        <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
-      </header>
-      {!selected && (
-        <div className="discover-feature-controls" role="group" aria-label="Featured title controls">
-          <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Previous featured title" onClick={() => moveFeature(-1)}>
-            <ChevronLeft size={17} aria-hidden="true" />
-          </button>
-          <button type="button" className="discover-text-action" onClick={() => setPausePreference(!paused)}>
-            {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-            {paused ? "Resume rotation" : "Pause rotation"}
-          </button>
-          <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Next featured title" onClick={() => moveFeature(1)}>
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
+        <div>
+          <h1>Follow what you love into another medium.</h1>
+          <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
         </div>
-      )}
+        {!selected && (
+          <div className="discover-feature-controls" role="group" aria-label="Featured title controls">
+            <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Previous featured title" onClick={() => moveFeature(-1)}>
+              <ChevronLeft size={17} aria-hidden="true" />
+            </button>
+            <button type="button" className="discover-text-action" onClick={() => setPausePreference(!paused)}>
+              {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+              {paused ? "Resume rotation" : "Pause rotation"}
+            </button>
+            <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Next featured title" onClick={() => moveFeature(1)}>
+              <ChevronRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </header>
       <LazyMotion features={domAnimation}>
         <m.div
           key={titleKey(item)}

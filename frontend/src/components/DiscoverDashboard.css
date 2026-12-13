@@ -34,9 +34,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  block-size: clamp(450px, 35vw, 560px);
+  block-size: clamp(370px, 27vw, 435px);
   gap: 12px;
-  padding-block: 13px;
+  padding-block: 8px;
   border-block: 1px solid var(--border);
   scroll-margin-top: 12px;
 }
@@ -48,7 +48,7 @@
   align-items: start;
   gap: clamp(15px, 2.3vw, 34px);
   min-width: 0;
-  padding: 12px 5px 12px 0;
+  padding: 6px 5px 6px 0;
 }
 .discover-poster,
 .discover-book-cover {
@@ -82,7 +82,7 @@
   max-block-size: 6.4em;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  margin: clamp(14px, 2vw, 26px) 0 19px;
+  margin: 10px 0 12px;
   color: var(--text-primary);
   font-size: clamp(13px, 1.15vw, 16px);
   line-height: 1.6;
@@ -166,8 +166,8 @@
 @media (max-width: 1000px) {
   .discover-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 340px) minmax(0, 320px);
-    block-size: 700px;
+    grid-template-rows: minmax(0, 275px) minmax(0, 245px);
+    block-size: 550px;
   }
   .discover-overview { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
   .discover-poster { max-width: 215px; }
@@ -247,7 +247,15 @@
   }
 }
 
-.discover-intro { margin: 0 0 14px; }
+.discover-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0 0 6px;
+}
+.discover-intro > div:first-child { flex: 1 1 320px; }
 .discover-intro h1 { margin: 0 0 5px; font: 700 clamp(21px, 3vw, 34px)/1.15 var(--font-heading); }
 .discover-intro p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
 .discover-title-actions .discover-featured-cta { border-color: var(--lavender); }
