@@ -3172,6 +3172,7 @@
 .contact-card .contact-card-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .contact-card .contact-card-link:hover span { transform: translate(2px,-2px); }
 .contact-card-email .contact-icon { color: #c1aaff; background: #8b6bd51a; }
+.contact-card-linkedin .contact-icon { color: #8bc7ff; background: #0a66c226; }
 .contact-card-instagram .contact-icon { color: #f0a4d1; background: #b4477d16; }
 .contact-card-whatsapp .contact-icon { color: #68d69b; background: #26a26916; }
 .contact-card-github .contact-icon { color: #f1edf8; background: #ffffff0b; }

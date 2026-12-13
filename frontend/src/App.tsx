@@ -104,9 +104,10 @@ function getHeroArtworkUrl(image: string | null) {
     .replace(/-M(?=\.jpg(?:\?|$))/i, "-L");
 }
 
-function ContactLogo({ kind }: { kind: "email" | "instagram" | "github" }) {
+function ContactLogo({ kind }: { kind: "email" | "instagram" | "github" | "linkedin" }) {
   if (kind === "email") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17z" /><path d="m4 7 8 6 8-6" /></svg>;
   if (kind === "instagram") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle className="logo-fill" cx="17.7" cy="6.6" r="1.1" /></svg>;
+  if (kind === "linkedin") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 11v6m4 0v-6m0 2.5a2.5 2.5 0 0 1 5 0V17" /><circle className="logo-fill" cx="8" cy="8" r="1" /></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path className="logo-fill" d="M12 .8a11.2 11.2 0 0 0-3.5 21.8c.6.1.8-.2.8-.6v-2.1c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 .1.7 1.8 3.1 1.4.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.1 1.1-2.9-.1-.3-.5-1.4.1-2.8 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.3 0c2-1.4 2.9-1.1 2.9-1.1.6 1.4.2 2.5.1 2.8.7.8 1.1 1.7 1.1 2.9 0 4.3-2.6 5.2-5.1 5.5.4.3.8 1 .8 2v2.7c0 .4.2.7.8.6A11.2 11.2 0 0 0 12 .8Z" /></svg>;
 }
 
@@ -1295,7 +1296,7 @@ function App() {
 
             <div className="about-project-footer">
               <img className="about-project-mark" src="/favicon.svg" width={60} height={60} alt="" />
-              <div className="about-project-copy"><span className="eyebrow">AN INDEPENDENT PROJECT</span><h2>Made for the curious.</h2><p>TASTERA is developed by Soumadip Karan. The source code, issues, and ongoing work are public. The aim is to make cross-media discovery more personal, more transparent, and more fun to explore.</p><div className="about-links"><a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">GitHub repository ↗</a><a href="https://github.com/souma888" target="_blank" rel="noreferrer">Developer profile ↗</a><a href="https://www.linkedin.com/in/soumadip-karan-8931b7456/" target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Share feedback ↗</a></div></div>
+              <div className="about-project-copy"><span className="eyebrow">AN INDEPENDENT PROJECT</span><h2>Made for the curious.</h2><p>TASTERA is developed by Soumadip Karan. The source code, issues, and ongoing work are public. The aim is to make cross-media discovery more personal, more transparent, and more fun to explore.</p><div className="about-links"><a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">GitHub repository ↗</a><a href="https://github.com/souma888" target="_blank" rel="noreferrer">Developer profile ↗</a><a href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Share feedback ↗</a></div></div>
             </div>
             <div className="about-provider-credit"><span className="about-provider-mark">TMDB</span><p><strong>Movie data and images</strong><span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">The Movie Database ↗</a></div>
           </section>
@@ -1319,6 +1320,10 @@ function App() {
               <article className="contact-card contact-card-email">
                 <span className="contact-icon"><ContactLogo kind="email" /></span>
                 <div><span className="eyebrow">BEST FOR FEEDBACK</span><h3>Email</h3><p>Bug reports, feature ideas, catalog corrections, or anything that needs a little detail.</p><a className="contact-card-link" href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">soumadipkaran8@gmail.com <span aria-hidden="true">↗</span></a></div>
+              </article>
+              <article className="contact-card contact-card-linkedin">
+                <span className="contact-icon"><ContactLogo kind="linkedin" /></span>
+                <div><span className="eyebrow">NETWORKING</span><h3>LinkedIn</h3><p>Connect with me about Tastera or future collaborations.</p><a className="contact-card-link" href="https://www.linkedin.com/in/soumadip-karan-8931b7456/" target="_blank" rel="noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a></div>
               </article>
               <article className="contact-card contact-card-instagram">
                 <span className="contact-icon contact-instagram"><ContactLogo kind="instagram" /></span>
