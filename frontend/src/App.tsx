@@ -1,19 +1,20 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Home, Map as MapIcon, BookMarked, LayoutGrid, Users, CircleUser,
-  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, Search,
+  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, Search, Link2,
 } from "lucide-react";
 import MediaCard from "./components/MediaCard";
 import TasteSetup, { type TastePreferences } from "./components/TasteSetup";
 import { TASTE_MOODS } from "./data/tasteOptions";
 import CollectionsPage from "./components/CollectionsPage";
 import ThemedSelect from "./components/ThemedSelect";
+import { categories, useDiscoverCatalog } from "./hooks/useDiscoverCatalog";
+import { readCachedLibrary, useLibrary } from "./hooks/useLibrary";
 import { useAuth } from "./hooks/useAuth";
-import ImportLibrary from "./components/ImportLibrary";
 import { mediaItems } from "./data/media";
 import Toast from "./components/Toast";
 import { useToast } from "./hooks/useToast";
-import DiscoverDashboard from "./components/DiscoverDashboard";
+import DiscoverDashboard, { featuredConnectionHash } from "./components/DiscoverDashboard";
 import {
   AccountApiError,
   getCurrentAccount,
@@ -23,16 +24,13 @@ import {
   getSavedMedia,
   clearRecommendationFeedback,
   registerAccount,
-  removeSavedMedia,
   deleteAccount,
   saveMedia,
-  updateSavedMedia,
   setRecommendationFeedback,
   signIn,
 } from "./services/accountApi";
-import { getCatalog, getCatalogFilters, getSemanticCatalog } from "./services/catalogApi";
 import type { Account } from "./services/accountApi";
-import type { CoreMediaCategory, LibraryActivity, Media, MediaCategory, MediaFilter, Recommendation, RecommendationPage, SavedMedia, SavedMediaUpdate } from "./types/media";
+import type { CoreMediaCategory, Media, MediaCategory, MediaFilter, Recommendation, RecommendationPage } from "./types/media";
 import "./App.css";
 import "./visual-polish.css";
 
@@ -42,9 +40,9 @@ const EvaluationDashboard = lazy(() => import("./components/EvaluationDashboard"
 
 const TasteMap = lazy(() => import("./components/TasteMap"));
 
+const ImportLibrary = lazy(() => import("./components/ImportLibrary"));
 const ConnectionExplorer = lazy(() => import("./components/ConnectionExplorer"));
 
-const categories: MediaFilter[] = ["All", "Movies", "TV", "Books", "Music", "Games", "Podcasts"];
 
 function languageLabel(language: string) {
   if (/^[a-z]{2,3}$/i.test(language)) {
@@ -98,10 +96,9 @@ function getHeroArtworkUrl(image: string | null) {
     .replace(/-M(?=\.jpg(?:\?|$))/i, "-L");
 }
 
-function ContactLogo({ kind }: { kind: "email" | "instagram" | "whatsapp" | "github" }) {
+function ContactLogo({ kind }: { kind: "email" | "instagram" | "github" }) {
   if (kind === "email") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17z" /><path d="m4 7 8 6 8-6" /></svg>;
   if (kind === "instagram") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle className="logo-fill" cx="17.7" cy="6.6" r="1.1" /></svg>;
-  if (kind === "whatsapp") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 11.8a8.1 8.1 0 0 1-12 7.1L3.5 20l1.2-4.4a8.1 8.1 0 1 1 15.4-3.8Z" /><path d="M9.1 8.2c.2-.5.5-.5.8-.5h.4c.2 0 .4.1.5.4l.7 1.7c.1.3.1.5-.1.7l-.5.6c-.2.2-.2.4 0 .6.4.7 1.1 1.3 1.8 1.7.3.2.5.2.7-.1l.7-.8c.2-.2.4-.2.7-.1l1.6.8c.3.1.4.3.4.5 0 .3-.2 1.1-.7 1.5-.5.5-1.2.7-1.9.6-1-.2-2.2-.7-3.5-1.8-1.1-1-1.9-2.2-2.2-3.2-.3-.8-.1-1.7.2-2.3.1-.2.3-.4.5-.4Z" /></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path className="logo-fill" d="M12 .8a11.2 11.2 0 0 0-3.5 21.8c.6.1.8-.2.8-.6v-2.1c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 .1.7 1.8 3.1 1.4.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.1 1.1-2.9-.1-.3-.5-1.4.1-2.8 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.3 0c2-1.4 2.9-1.1 2.9-1.1.6 1.4.2 2.5.1 2.8.7.8 1.1 1.7 1.1 2.9 0 4.3-2.6 5.2-5.1 5.5.4.3.8 1 .8 2v2.7c0 .4.2.7.8.6A11.2 11.2 0 0 0 12 .8Z" /></svg>;
 }
 
@@ -381,45 +378,32 @@ function readCachedAccount(): Account | null {
   }
 }
 
-function readCachedLibrary(accountId: string | undefined): SavedMedia[] {
-  if (!accountId) return [];
-  try {
-    const value = JSON.parse(sessionStorage.getItem(`tastera_cached_library_${accountId}`) ?? "[]") as unknown;
-    return Array.isArray(value) ? value as SavedMedia[] : [];
-  } catch {
-    return [];
-  }
-}
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
 function App() {
-  const [category, setCategory] = useState<MediaFilter>("All");
-  const [search, setSearch] = useState("");
-  const [searchMode, setSearchMode] = useState<"keyword" | "semantic">("keyword");
-  const [pageNumber, setPageNumber] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(mediaItems.length);
-  const [pageSize, setPageSize] = useState(() => {
-    const stored = Number(localStorage.getItem("tastera_catalog_page_size"));
-    return [50, 100, 150].includes(stored) ? stored : 50;
-  });
-  const [unavailableMusicArtwork, setUnavailableMusicArtwork] = useState<string[]>([]);
   const auth = useAuth();
   const { account, setAccount, authToken, setAuthToken, isCheckingAccount, setIsCheckingAccount,
     isAuthOpen, setIsAuthOpen, isAccountInfoOpen, setIsAccountInfoOpen, authMode, setAuthMode,
     authEmail, setAuthEmail, authPassword, setAuthPassword, authError, setAuthError, isAuthBusy, setIsAuthBusy,
     clearCachedAccountData, requireSignIn: authRequireSignIn } = auth;
-  const [savedItems, setSavedItems] = useState<SavedMedia[]>(() => sessionStorage.getItem("tastera_access_token") ? readCachedLibrary(readCachedAccount()?.id) : []);
-  const [libraryActivity, setLibraryActivity] = useState<LibraryActivity[]>([]);
-  const [libraryUpdateBusyIds, setLibraryUpdateBusyIds] = useState<string[]>([]);
-  const [libraryUpdateErrors, setLibraryUpdateErrors] = useState<Record<string, string>>({});
-  const saved = useMemo(() => savedItems.map((item) => item.id), [savedItems]);
   const [activePage, setActivePage] = useState<Page>(() =>
-    new URLSearchParams(window.location.search).get("page") === "Collections" || new URLSearchParams(window.location.search).has("sharedShelf") ? "Collections" : "Discover",
+    window.location.hash !== featuredConnectionHash && (new URLSearchParams(window.location.search).get("page") === "Collections" || new URLSearchParams(window.location.search).has("sharedShelf")) ? "Collections" : "Discover",
   );
+  const {
+    category, setCategory, search, setSearch, searchMode, setSearchMode, pageNumber, setPageNumber,
+    totalPages, totalItems, pageSize, setPageSize, setUnavailableMusicArtwork, catalog, isCatalogLoading,
+    catalogError, genreFilter, setGenreFilter, availableGenres, languageFilter, setLanguageFilter, availableLanguages,
+  } = useDiscoverCatalog(activePage === "Discover");
+  const { toasts, addToast, dismissToast } = useToast();
+  const {
+    savedItems, setSavedItems, saved, libraryActivity, setLibraryActivity, libraryUpdateBusyIds,
+    libraryUpdateErrors, savedActionError, setSavedActionError, libraryLoadError, setLibraryLoadError,
+    isLibraryRefreshing, savingIds, refreshLibrary, toggleSaved, updateLibraryItem,
+  } = useLibrary({ account, authToken, setAccount, addToast, onRequireSignIn: (message) => requireSignIn(message) });
+
   const [recommendationMix, setRecommendationMix] = useState<CategoryMix>(readStoredMix);
   const [recommendationStrategy, setRecommendationStrategy] = useState<RecommendationStrategy>(readStoredStrategy);
   const [recommendationTuning, setRecommendationTuning] = useState<RecommendationTuning>(readRecommendationTuning);
@@ -429,12 +413,6 @@ function App() {
   const [tasteGenreSearch, setTasteGenreSearch] = useState("");
   const [tasteCreatorSearch, setTasteCreatorSearch] = useState("");
   const [tasteEditorNotice, setTasteEditorNotice] = useState("");
-  const [catalog, setCatalog] = useState<Media[]>(mediaItems);
-  const [isCatalogLoading, setIsCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [savedActionError, setSavedActionError] = useState<string | null>(null);
-  const [libraryLoadError, setLibraryLoadError] = useState<string | null>(null);
-  const [isLibraryRefreshing, setIsLibraryRefreshing] = useState(false);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [recommendationFeedbackItems, setRecommendationFeedbackItems] = useState<
     { item: Media; feedback: "more" | "less" }[]
@@ -448,20 +426,74 @@ function App() {
   const [isRecommendationsLoading, setIsRecommendationsLoading] = useState(false);
   const [feedbackBusyIds, setFeedbackBusyIds] = useState<string[]>([]);
   const [feedbackActionError, setFeedbackActionError] = useState<string | null>(null);
-  const [savingIds, setSavingIds] = useState<string[]>([]);
   const [dashboardItem, setDashboardItem] = useState<Media | null>(null);
+  const [featuredConnectionOpen, setFeaturedConnectionOpen] = useState(() => window.location.hash === featuredConnectionHash);
+
+  useEffect(() => {
+    function syncFeaturedConnection() {
+      const open = window.location.hash === featuredConnectionHash;
+      setFeaturedConnectionOpen(open);
+      if (open) {
+        setDashboardItem(null);
+        setActivePage("Discover");
+      }
+    }
+
+    window.addEventListener("popstate", syncFeaturedConnection);
+    window.addEventListener("hashchange", syncFeaturedConnection);
+    return () => {
+      window.removeEventListener("popstate", syncFeaturedConnection);
+      window.removeEventListener("hashchange", syncFeaturedConnection);
+    };
+  }, []);
+
+  function changeFeaturedConnection(open: boolean) {
+    const url = new URL(window.location.href);
+    if (open) {
+      setDashboardItem(null);
+      if (url.hash !== featuredConnectionHash) {
+        url.hash = featuredConnectionHash;
+        window.history.pushState({ ...window.history.state, featuredConnection: true }, "", url);
+      }
+      setFeaturedConnectionOpen(true);
+    } else if (url.hash === featuredConnectionHash) {
+      setFeaturedConnectionOpen(false);
+      if (window.history.state?.featuredConnection) {
+        window.history.back();
+      } else {
+        url.hash = "";
+        window.history.replaceState(window.history.state, "", url);
+      }
+    }
+  }
   const [isTasteSetupOpen, setIsTasteSetupOpen] = useState(false);
-  const [hasDismissedTasteSetup, setHasDismissedTasteSetup] = useState(false);
+  const [dismissedTasteAccount, setDismissedTasteAccount] = useState(() => sessionStorage.getItem("tastera_dismissed_taste_account"));
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [selectedSearchItem, setSelectedSearchItem] = useState<Media | null>(null);
+  const [selectedSearchItem, setConnectionItem] = useState<Media | null>(() =>
+    window.location.hash === "#connections" ? window.history.state?.catalogConnection ?? null : null,
+  );
+
+  useEffect(() => {
+    function restoreConnection() {
+      setConnectionItem(window.location.hash === "#connections" ? window.history.state?.catalogConnection ?? null : null);
+    }
+    window.addEventListener("popstate", restoreConnection);
+    return () => window.removeEventListener("popstate", restoreConnection);
+  }, []);
+
+  function setSelectedSearchItem(item: Media | null) {
+    setConnectionItem(item);
+    if (item && window.location.hash !== "#connections") {
+      window.history.pushState({ ...window.history.state, catalogConnection: item, featuredConnection: false }, "", "#connections");
+    } else if (!item && window.location.hash === "#connections") {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState({ ...window.history.state, catalogConnection: null }, "", url);
+    }
+  }
   const [selectedCreator, setSelectedCreator] = useState<string | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [activeDiscoveryPrompt, setActiveDiscoveryPrompt] = useState<(typeof discoveryPrompts)[number] | null>(null);
-  const [genreFilter, setGenreFilter] = useState("All genres");
-  const [availableGenres, setAvailableGenres] = useState<string[]>([]);
-  const [languageFilter, setLanguageFilter] = useState("All languages");
-  const [availableLanguages, setAvailableLanguages] = useState<string[]>([]);
-  const { toasts, addToast, dismissToast } = useToast();
 
 
   useEffect(() => {
@@ -481,7 +513,7 @@ function App() {
     setRecommendations([]);
     setRecommendationFeedbackItems([]);
     setLibraryLoadError(null);
-  }, [authRequireSignIn]);
+  }, [authRequireSignIn, setLibraryActivity, setLibraryLoadError, setRecommendationFeedbackItems, setRecommendations, setSavedItems]);
 
   const guideArtwork = useMemo(() => {
     const pick = (mediaCategory: MediaCategory) =>
@@ -556,7 +588,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [authToken, requireSignIn, setAccount, setIsCheckingAccount]);
+  }, [authToken, requireSignIn, setAccount, setIsCheckingAccount, setLibraryLoadError, setSavedActionError, setSavedItems]);
 
   useEffect(() => {
     if (!authToken || isCheckingAccount) {
@@ -568,7 +600,7 @@ function App() {
       .then((items) => { if (!cancelled) setLibraryActivity(items); })
       .catch(() => { if (!cancelled) setLibraryActivity([]); });
     return () => { cancelled = true; };
-  }, [authToken, isCheckingAccount]);
+  }, [authToken, isCheckingAccount, setLibraryActivity]);
 
   useEffect(() => {
     if (!authToken || isCheckingAccount) return;
@@ -602,91 +634,6 @@ function App() {
     recommendationContext.current = { catalog: recommendationCatalog, feedbackItems: recommendationFeedbackItems };
   }, [recommendationCatalog, recommendationFeedbackItems]);
 
-  useEffect(() => {
-    if (activePage !== "Discover") return;
-
-    const controller = new AbortController();
-    const searchQuery = search.trim();
-    const loadCatalog = window.setTimeout(async () => {
-      setIsCatalogLoading(true);
-      setCatalogError(null);
-
-      try {
-        if (searchMode === "semantic" && searchQuery && searchQuery.length < 3) {
-          setCatalog([]);
-          setTotalPages(0);
-          setTotalItems(0);
-          setCatalogError("Enter at least 3 characters to search by meaning.");
-          return;
-        }
-        if (searchMode === "semantic" && searchQuery) {
-          const page = await getSemanticCatalog(searchQuery, {
-            category: category === "All" ? undefined : category,
-            language: languageFilter === "All languages" ? undefined : languageFilter,
-            limit: Math.min(pageSize, 50),
-            signal: controller.signal,
-          });
-          setCatalog(page.items.map((result) => result.item).filter((item) => item.category !== "Music" || (item.image && !unavailableMusicArtwork.includes(item.id))));
-          setTotalPages(1);
-          setTotalItems(page.total);
-        } else {
-          const page = await getCatalog(
-            {
-              category: category === "All" ? undefined : category,
-              language: languageFilter === "All languages" ? undefined : languageFilter,
-              q: searchQuery || undefined,
-              page: pageNumber,
-              limit: pageSize,
-            },
-            controller.signal,
-          );
-          setCatalog(page.items.filter((item) => item.category !== "Music" || (item.image && !unavailableMusicArtwork.includes(item.id))));
-          setTotalPages(page.total_pages);
-          setTotalItems(page.total);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-
-        if (searchMode === "semantic") {
-          setCatalog([]);
-          setTotalPages(0);
-          setTotalItems(0);
-          setCatalogError(error instanceof Error ? error.message : "Semantic search is unavailable right now.");
-        } else {
-          setCatalog(mediaItems.filter((item) => item.category !== "Music" || (item.image && !unavailableMusicArtwork.includes(item.id))));
-          setTotalPages(1);
-          setTotalItems(mediaItems.length);
-          setCatalogError("The catalog API is unavailable, so you are viewing the local demo collection.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setIsCatalogLoading(false);
-      }
-    }, searchQuery ? 250 : 0);
-
-    return () => {
-      window.clearTimeout(loadCatalog);
-      controller.abort();
-    };
-  }, [activePage, category, languageFilter, search, searchMode, pageNumber, pageSize, unavailableMusicArtwork]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getCatalogFilters(category === "All" ? undefined : category)
-      .then((filters) => {
-        if (!controller.signal.aborted) {
-          setAvailableGenres(filters.genres);
-          setAvailableLanguages(filters.languages);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setAvailableGenres([]);
-          setAvailableLanguages([]);
-        }
-      });
-    return () => controller.abort();
-  }, [category]);
-
   const visibleMedia = useMemo(() => {
     const query = search.trim().toLowerCase();
     const source = activePage === "Library" ? savedItems : catalog;
@@ -711,11 +658,8 @@ function App() {
   }, [activePage, activeDiscoveryPrompt, catalog, category, genreFilter, languageFilter, savedItems, search, searchMode]);
 
   const tasteSetupComplete = tastePreferences.favoriteIds.length + tastePreferences.favoriteArtists.length + tastePreferences.genres.length + tastePreferences.moods.length > 0;
-  useEffect(() => {
-    if (account && !isCheckingAccount && !isAuthOpen && !tasteSetupComplete && !hasDismissedTasteSetup) {
-      setIsTasteSetupOpen(true);
-    }
-  }, [account, hasDismissedTasteSetup, isAuthOpen, isCheckingAccount, tasteSetupComplete]);
+  const showTasteSetup = isTasteSetupOpen ||
+    Boolean(account && !isCheckingAccount && !tasteSetupComplete && dismissedTasteAccount !== account.id);
   const tasteGenreOptions = useMemo(() => [...new Set([...tastePreferences.genres, ...catalog.map((item) => item.genre.trim())].filter((genre) => genre && genre.toLowerCase() !== "genre not provided"))].sort((left, right) => left.localeCompare(right)), [catalog, tastePreferences.genres]);
   const tasteCreatorOptions = useMemo(() => [...new Set([...tastePreferences.favoriteArtists, ...catalog.filter((item) => item.category === "Music").map((item) => item.creator.trim())].filter(Boolean))].sort((left, right) => left.localeCompare(right)), [catalog, tastePreferences.favoriteArtists]);
   const filteredTasteGenres = tasteGenreOptions.filter((genre) => genre.toLowerCase().includes(tasteGenreSearch.trim().toLowerCase()));
@@ -796,7 +740,8 @@ function App() {
     localStorage.setItem("tastera_taste_setup", JSON.stringify(preferences));
     setTastePreferences(preferences);
     setIsTasteSetupOpen(false);
-    setHasDismissedTasteSetup(false);
+    setDismissedTasteAccount(null);
+    sessionStorage.removeItem("tastera_dismissed_taste_account");
     setTasteEditorNotice("");
     setSeenRecommendationIds([]);
   }
@@ -819,89 +764,6 @@ function App() {
     setSeenRecommendationIds([]);
   }
 
-
-  async function refreshLibrary() {
-    if (!authToken) {
-      requireSignIn("Sign in to load your saved items.");
-      return;
-    }
-    setIsLibraryRefreshing(true);
-    setLibraryLoadError(null);
-    try {
-      const currentAccount = await getCurrentAccount(authToken);
-      setAccount(currentAccount);
-      const items = await getSavedMedia(authToken);
-      setSavedItems(items);
-      setLibraryLoadError(null);
-      setSavedActionError(null);
-    } catch (error) {
-      if (error instanceof AccountApiError && error.status === 401) {
-        requireSignIn("Your session expired. Sign in again to see and update your saved items.");
-      } else {
-        setLibraryLoadError(`Your saved items could not be refreshed. They are still on your account. ${getApiErrorMessage(error, "Try again in a moment.")}`);
-      }
-    } finally {
-      setIsLibraryRefreshing(false);
-    }
-  }
-
-  async function toggleSaved(id: string) {
-    if (!authToken) {
-      setAuthMode("sign-in");
-      setAuthError("Sign in or create an account to save items to your Library.");
-      setIsAuthOpen(true);
-      return;
-    }
-    if (savingIds.includes(id)) return;
-
-    setSavedActionError(null);
-    setSavingIds((current) => [...current, id]);
-    try {
-      if (saved.includes(id)) {
-        await removeSavedMedia(authToken, id);
-        setSavedItems((current) => current.filter((item) => item.id !== id));
-        addToast("Removed from Library", "info");
-      } else {
-        const item = await saveMedia(authToken, id);
-        setSavedItems((current) =>
-          current.some((savedItem) => savedItem.id === id)
-            ? current
-            : [item, ...current],
-        );
-        addToast("Saved to Library ✓", "success");
-      }
-      setLibraryActivity(await getLibraryActivity(authToken));
-      setLibraryLoadError(null);
-    } catch (error) {
-      if (error instanceof AccountApiError && error.status === 401) {
-        requireSignIn("Your session expired. Sign in again to save or remove items.");
-        return;
-      }
-      setSavedActionError(
-        error instanceof Error ? error.message : "Could not update your Library.",
-      );
-    } finally {
-      setSavingIds((current) => current.filter((savingId) => savingId !== id));
-    }
-  }
-
-  async function updateLibraryItem(id: string, update: SavedMediaUpdate) {
-    if (!authToken || libraryUpdateBusyIds.includes(id)) return;
-    setLibraryUpdateBusyIds((current) => [...current, id]);
-    setLibraryUpdateErrors((current) => ({ ...current, [id]: "" }));
-    try {
-      const updated = await updateSavedMedia(authToken, id, update);
-      setSavedItems((current) => current.map((item) => item.id === id ? updated : item));
-      setLibraryActivity(await getLibraryActivity(authToken));
-    } catch (error) {
-      setLibraryUpdateErrors((current) => ({
-        ...current,
-        [id]: error instanceof Error ? error.message : "Could not update this Library item.",
-      }));
-    } finally {
-      setLibraryUpdateBusyIds((current) => current.filter((itemId) => itemId !== id));
-    }
-  }
 
   async function updateRecommendationFeedback(
     id: string,
@@ -1092,10 +954,10 @@ function App() {
         <div className="side-label">YOUR SPACE</div>
 
         <nav className="navigation" aria-label="Main navigation">
-          {navigationItems.map(([label, Icon]) => (
+          {navigationItems.filter(([label]) => account || (label !== "Community" && label !== "ML Lab")).map(([label, Icon]) => (
+            <Fragment key={label}>
             <button
               type="button"
-              key={label}
               className={`nav-item ${activePage === label ? "active" : ""}`}
               aria-current={activePage === label ? "page" : undefined}
               onClick={() => navigate(label)}
@@ -1106,7 +968,24 @@ function App() {
                 <span className="saved-count">{saved.length}</span>
               )}
             </button>
+            {label === "Discover" && <button type="button" className="nav-item" onClick={() => {
+              navigate("Discover");
+              setDashboardItem(null);
+              changeFeaturedConnection(true);
+            }}>
+              <span className="nav-symbol"><Link2 size={16} aria-hidden="true" /></span>Connections
+            </button>}
+            </Fragment>
           ))}
+          {!account && (
+            <details className="guest-nav-more">
+              <summary className="nav-item">More</summary>
+              <div className="guest-nav-more-items">
+                <button type="button" className="nav-item" onClick={() => navigate("Community")}>Community preview</button>
+                <button type="button" className="nav-item" onClick={() => navigate("ML Lab")}>ML Lab</button>
+              </div>
+            </details>
+          )}
         </nav>
 
         <div className="sidebar-bottom">
@@ -1186,7 +1065,6 @@ function App() {
                     <button type="button" role="option" aria-selected="false" className="search-suggestion" key={item.id} onClick={() => {
                       if (activePage === "Discover") selectDashboardItem(item);
                       else setSelectedSearchItem(item);
-                      setSearch("");
                       setIsSearchFocused(false);
                     }}>
                       <span className="search-suggestion-poster">{item.image ? <img src={item.image} alt="" /> : <span>{item.title.slice(0, 1)}</span>}</span>
@@ -1412,10 +1290,6 @@ function App() {
               <article className="contact-card contact-card-instagram">
                 <span className="contact-icon contact-instagram"><ContactLogo kind="instagram" /></span>
                 <div><span className="eyebrow">SOCIAL</span><h3>Instagram</h3><p>Quick thoughts, casual feedback, or a message about the project.</p><a className="contact-card-link" href="https://www.instagram.com/soumadip1608?exln=b2xwZTRmdHNqdmlj" target="_blank" rel="noreferrer">@soumadip1608 <span aria-hidden="true">↗</span></a></div>
-              </article>
-              <article className="contact-card contact-card-whatsapp">
-                <span className="contact-icon contact-whatsapp"><ContactLogo kind="whatsapp" /></span>
-                <div><span className="eyebrow">DIRECT MESSAGE</span><h3>WhatsApp</h3><p>Prefer a direct conversation? Open a chat and say hello.</p><a className="contact-card-link" href="https://wa.me/917074796529" target="_blank" rel="noreferrer">+91 70747 96529 <span aria-hidden="true">↗</span></a></div>
               </article>
               <article className="contact-card contact-card-github">
                 <span className="contact-icon contact-github"><ContactLogo kind="github" /></span>
@@ -1774,6 +1648,8 @@ function App() {
             {activePage === "Discover" && (
               <DiscoverDashboard
                 selected={dashboardItem}
+                featuredConnectionOpen={featuredConnectionOpen}
+                onFeaturedConnectionChange={changeFeaturedConnection}
                 savedIds={saved}
                 savingIds={savingIds}
                 onSave={(id) => void toggleSaved(id)}
@@ -2030,7 +1906,9 @@ function App() {
 
               {activePage === "Library" && account && (
                 <>
-                <ImportLibrary catalog={catalog} onSave={async (id) => { if (authToken) await saveMedia(authToken, id); }} onComplete={refreshLibrary} />
+                <Suspense fallback={<div className="catalog-loading" role="status">Loading import tools…</div>}>
+                  <ImportLibrary catalog={catalog} onSave={async (id) => { if (authToken) await saveMedia(authToken, id); }} onComplete={refreshLibrary} />
+                </Suspense>
                 <section className="library-activity-panel" aria-labelledby="library-activity-heading">
                   <div className="library-activity-heading">
                     <div><span className="eyebrow">YOUR RECENT ACTIVITY</span><h3 id="library-activity-heading">A little history</h3></div>
@@ -2180,7 +2058,11 @@ function App() {
         </footer>
       </main>
 
-      {!isAuthOpen && isTasteSetupOpen && account && <TasteSetup catalog={recommendationCatalog} initial={tastePreferences} onSave={saveTasteSetup} onCancel={() => { setIsTasteSetupOpen(false); setHasDismissedTasteSetup(true); }} />}
+      {!isAuthOpen && showTasteSetup && account && <TasteSetup catalog={recommendationCatalog} initial={tastePreferences} onSave={saveTasteSetup} onCancel={() => {
+        setIsTasteSetupOpen(false);
+        setDismissedTasteAccount(account.id);
+        sessionStorage.setItem("tastera_dismissed_taste_account", account.id);
+      }} />}
 
       {!isAuthOpen && (selectedSearchItem || selectedCreator || selectedTheme) && (
         <Suspense fallback={null}>

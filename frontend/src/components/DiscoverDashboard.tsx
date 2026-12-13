@@ -13,7 +13,28 @@ const arrivalCover = "/images/arrival-feature.jpg";
 const storyCover = "/images/story-of-your-life-feature.jpg";
 // These two editorial examples also keep the featured panel useful offline.
 const arrivalSuggestions = mediaItems.filter(({ id }) => id === "dune-book" || id === "interstellar");
-const storySource = "https://catalog.afi.com/Film/70894-ARRIVAL";
+export const featuredConnectionHash = "#arrival-adaptation";
+
+const reviewedConnections = [
+  {
+    title: "Arrival → Story of Your Life",
+    evidence: "Denis Villeneuve’s Arrival (2016) adapts Ted Chiang’s “Story of Your Life.” The short story was first published in 1998 and later appeared in Stories of Your Life and Others.",
+    source: "AFI film entry",
+    href: "https://catalog.afi.com/Film/70894-ARRIVAL",
+  },
+  {
+    title: "Dune → Frank Herbert’s novel",
+    evidence: "Denis Villeneuve’s Dune (2021) adapts part of Frank Herbert’s 1965 novel. The Venice Film Festival credits the novel as the film’s source.",
+    source: "Venice Film Festival entry",
+    href: "https://www.labiennale.org/en/cinema/2021/lineup/out-competition/dune",
+  },
+  {
+    title: "Interstellar → Hans Zimmer’s soundtrack",
+    evidence: "Hans Zimmer composed the score for Christopher Nolan’s Interstellar. WaterTower Music released it as the film’s original soundtrack.",
+    source: "WaterTower soundtrack listing",
+    href: "https://www.watertower-music.com/release/interstellar-original-motion-picture-soundtrack-expanded-edition/",
+  },
+] as const;
 const mediaLabels: Record<MediaCategory, string> = {
   Movies: "Film", TV: "TV series", Books: "Book", Music: "Music", Games: "Game", Podcasts: "Podcast",
 };
@@ -40,12 +61,16 @@ interface DashboardProps {
   onSave: (id: string) => void;
   onExplore: (item: Media) => void;
   controls: ReactNode;
+  featuredConnectionOpen: boolean;
+  onFeaturedConnectionChange: (open: boolean) => void;
 }
 
 export default function DiscoverDashboard({
-  selected, savedIds, savingIds, onSelect, onSave, onExplore, controls,
+  selected, savedIds, savingIds, onSelect, onSave, onExplore, controls, featuredConnectionOpen, onFeaturedConnectionChange,
 }: DashboardProps) {
   const reduceMotion = useReducedMotion();
+  const [reviewedIndex, setReviewedIndex] = useState(0);
+  const reviewed = reviewedConnections[reviewedIndex];
   const [defaultItem, setDefaultItem] = useState<Media | null>(null);
   const [connectionPage, setConnectionPage] = useState<{ id: string; links: MediaRelationship[] }>();
   const item = selected ?? defaultItem ?? arrivalSeed;
@@ -85,6 +110,13 @@ export default function DiscoverDashboard({
 
   return (
     <section className="discover-dashboard" aria-label="Discover dashboard">
+      <header className="discover-intro">
+        <h1>Follow what you love into another medium.</h1>
+        <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
+        <button type="button" className="discover-outline-action discover-featured-cta" onClick={() => onFeaturedConnectionChange(true)}>
+          <BookOpen size={16} aria-hidden="true" /> Try a connection
+        </button>
+      </header>
       <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
       <LazyMotion features={domAnimation}>
         <m.div
@@ -98,7 +130,7 @@ export default function DiscoverDashboard({
           <article className="discover-overview" data-media={item.category} aria-labelledby="discover-title">
             <Artwork src={isFeaturedFilm ? arrivalCover : item.image} title={item.title} className="discover-poster" />
             <div className="discover-title-info">
-              <h1 id="discover-title" tabIndex={-1}>{item.title}</h1>
+              <h2 id="discover-title" tabIndex={-1}>{item.title}</h2>
               <p className="discover-metadata">{[mediaLabels[item.category], isFeaturedFilm ? "2016" : null, item.genre].filter(Boolean).join(" · ")}</p>
               <p className="discover-credit">{item.creator}</p>
               <p className="discover-description">{isFeaturedFilm
@@ -112,9 +144,9 @@ export default function DiscoverDashboard({
                   {saved ? <Check size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
                   {saved ? "Saved to Library" : "Add to Library"}
                 </button>}
-                <button type="button" className="discover-outline-action" onClick={() => onExplore(item)}>
+                {!isFeaturedFilm && <button type="button" className="discover-outline-action" onClick={() => onExplore(item)}>
                   <Link2 size={16} aria-hidden="true" /> Explore connections
-                </button>
+                </button>}
               </div>
             </div>
           </article>
@@ -125,7 +157,7 @@ export default function DiscoverDashboard({
               <button type="button" className="discover-text-action" onClick={() => onExplore(item)}>View all <ArrowRight size={14} aria-hidden="true" /></button>
             </div>
             {isFeaturedFilm && (
-              <Dialog.Root>
+              <Dialog.Root open={featuredConnectionOpen} onOpenChange={(open) => { setReviewedIndex(0); onFeaturedConnectionChange(open); }}>
                 <Dialog.Trigger asChild>
                   <button type="button" className="discover-relationship discover-relationship-featured" data-media="Books">
                     <Artwork src={storyCover} title="Stories of Your Life and Others" className="discover-book-cover" />
@@ -140,13 +172,24 @@ export default function DiscoverDashboard({
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="discover-proof-overlay" />
-                  <Dialog.Content className="discover-proof">
+                  <Dialog.Content className="discover-proof" onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    document.querySelector<HTMLElement>(".discover-featured-cta")?.focus({ preventScroll: true });
+                  }}>
                     <Dialog.Close className="discover-proof-close" aria-label="Close adaptation details"><X size={20} aria-hidden="true" /></Dialog.Close>
-                    <Dialog.Title>From story to film</Dialog.Title>
-                    <Dialog.Description>Denis Villeneuve’s Arrival (2016) adapts Ted Chiang’s “Story of Your Life.” The short story was first published in 1998 and later appeared in Stories of Your Life and Others.</Dialog.Description>
-                    <a className="discover-outline-action" href={storySource} target="_blank" rel="noreferrer">
-                      <BookOpen size={16} aria-hidden="true" /> AFI film entry <ArrowUpRight size={15} aria-hidden="true" />
+                    <Dialog.Title>{reviewed.title}</Dialog.Title>
+                    <Dialog.Description>{reviewed.evidence}</Dialog.Description>
+                    <a className="discover-outline-action" href={reviewed.href} target="_blank" rel="noreferrer">
+                      <BookOpen size={16} aria-hidden="true" /> {reviewed.source} <ArrowUpRight size={15} aria-hidden="true" />
                     </a>
+                    <div className="discover-proof-examples" aria-label="More verified connections">
+                      {reviewedConnections.map((connection, index) => (
+                        <button key={connection.title} type="button" className="discover-text-action"
+                          aria-pressed={index === reviewedIndex} onClick={() => setReviewedIndex(index)}>
+                          {connection.title}
+                        </button>
+                      ))}
+                    </div>
                   </Dialog.Content>
                 </Dialog.Portal>
               </Dialog.Root>
