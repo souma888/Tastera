@@ -6,6 +6,12 @@ import { editorialNote, normalizeGenre, sharedCatalogGenres } from "../data/conn
 import type { Media } from "../types/media";
 import "./ConnectionExplorer.css";
 
+function formatProviderRegion(region: string) {
+  if (!/^[A-Z]{2}$/i.test(region)) return region;
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(region) ?? region; }
+  catch { return region; }
+}
+
 type Activity = { item: Media; feedback?: "more" | "less" };
 type Props = {
   item?: Media | null;
@@ -259,6 +265,13 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
                 <button type="button" className="connection-creator-button" onClick={() => setCreatorPage(activeItem.creator)}>{activeItem.creator} · View creator page ↗</button>
                 <p>{activeItem.description || activeItem.connection}</p>
                 <button type="button" className="connection-save-button" onClick={() => onToggleSaved(activeItem.id)}>{activeIds.has(activeItem.id) && savedItems.some((saved) => saved.id === activeItem.id) ? "Saved to Library ✓" : "Save to Library ♡"}</button>
+                {activeItem.watch_url && (
+                  <div>
+                    <a className="where-to-watch-link" href={activeItem.watch_url} target="_blank" rel="noreferrer">
+                      Watch options{activeItem.provider_region ? ` · ${formatProviderRegion(activeItem.provider_region)}` : ""} <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
             <div className="connection-pathways">

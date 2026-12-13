@@ -31,12 +31,6 @@ function getArtworkCredit(item: MediaCardProps["item"]) {
   return null;
 }
 
-function formatProviderRegion(region: string) {
-  if (!/^[A-Z]{2}$/i.test(region)) return region;
-  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(region) ?? region; }
-  catch { return region; }
-}
-
 function formatLanguage(language: string) {
   if (!/^[a-z]{2,3}$/i.test(language)) return language;
   try { return new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language; }
@@ -144,7 +138,6 @@ export default function MediaCard({
       <p className="creator">
         {onOpenCreator ? <button type="button" className="creator-link" onClick={() => onOpenCreator(item.creator)}>{item.creator} · View creator</button> : item.creator}
       </p>
-      {item.watch_url && <a className="where-to-watch-link" href={item.watch_url} target="_blank" rel="noreferrer" aria-label={`View watch options for ${item.title}${item.provider_region ? ` in ${formatProviderRegion(item.provider_region)}` : ""} (TMDb)`}>View watch options{item.provider_region ? ` · ${formatProviderRegion(item.provider_region)}` : ""} ↗</a>}
       {(reason || note) && <p className="recommendation-reason">
         <span>{reason ? "WHY IT CONNECTS" : "CATALOG NOTE"}</span>
         {reason || note}

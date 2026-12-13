@@ -1965,7 +1965,7 @@ function App() {
                       item={item}
                       isSaved={saved.includes(item.id)}
                       onToggleSaved={toggleSaved}
-                      onExplore={activePage === "Discover" ? selectDashboardItem : setSelectedSearchItem}
+                      onExplore={setSelectedSearchItem}
                       exploreLabel={activePage === "Discover" ? "View details" : undefined}
                       connectionReference={activePage === "Discover" ? dashboardItem ?? mediaItems.find((entry) => entry.id === "arrival") : undefined}
                       onOpenCreator={setSelectedCreator}
