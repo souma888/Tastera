@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Pause, Play, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Pause, Play, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -126,14 +126,24 @@ export default function DiscoverDashboard({
   const heroConnection = reviewedConnections[heroConnectionIndex];
   const isFeaturedFilm = isArrival(item);
   const saved = savedIds.includes(item.id);
+  const description = isFeaturedFilm
+    ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."
+    : (item.description || editorialNote(item)).replace(/\s*Open Library reader ratings:.*$/is, "").trim();
+  const preview = !selected && description.length > 360
+    ? description.slice(0, 360).replace(/\s+\S*$/, "") + "…"
+    : description;
+
+  function moveFeature(direction: number) {
+    setFeatureIndex((index) => (index % features.length + direction + features.length) % features.length);
+  }
 
   useEffect(() => {
     if (paused || selected || featuredConnectionOpen || heroFocused) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setFeatureIndex((index) => index + 1);
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [featuredConnectionOpen, heroFocused, paused, selected]);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [featureIndex, featuredConnectionOpen, heroFocused, paused, selected]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,10 +194,16 @@ export default function DiscoverDashboard({
         <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
       </header>
       {!selected && (
-        <div className="discover-feature-controls">
+        <div className="discover-feature-controls" role="group" aria-label="Featured title controls">
+          <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Previous featured title" onClick={() => moveFeature(-1)}>
+            <ChevronLeft size={17} aria-hidden="true" />
+          </button>
           <button type="button" className="discover-text-action" onClick={() => setPausePreference(!paused)}>
             {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
             {paused ? "Resume rotation" : "Pause rotation"}
+          </button>
+          <button type="button" className="discover-text-action discover-feature-arrow" aria-label="Next featured title" onClick={() => moveFeature(1)}>
+            <ChevronRight size={17} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -212,9 +228,11 @@ export default function DiscoverDashboard({
               <h2 id="discover-title" tabIndex={-1}>{item.title}</h2>
               <p className="discover-metadata">{[mediaLabels[item.category], isFeaturedFilm ? "2016" : null, item.genre].filter(Boolean).join(" · ")}</p>
               <p className="discover-credit">{item.creator}</p>
-              <p className="discover-description">{isFeaturedFilm
-                ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."
-                : item.description || editorialNote(item)}</p>
+              {preview && (
+                <div className="discover-description" tabIndex={preview.length > 170 ? 0 : undefined}>
+                  {preview}
+                </div>
+              )}
               <div className="discover-title-actions">
                 {item.watch_url && <a className="primary-button" href={item.watch_url} target="_blank" rel="noreferrer">
                   <Play size={16} aria-hidden="true" /> Watch options{item.provider_region ? ` (${item.provider_region})` : ""}
