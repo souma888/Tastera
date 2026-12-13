@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Home, Map as MapIcon, BookMarked, LayoutGrid, Users, CircleUser,
-  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail,
+  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, Search,
 } from "lucide-react";
 import MediaCard from "./components/MediaCard";
-import TasteMap from "./components/TasteMap";
 import TasteSetup, { type TastePreferences } from "./components/TasteSetup";
 import { TASTE_MOODS } from "./data/tasteOptions";
 import CollectionsPage from "./components/CollectionsPage";
-import CommunityPage from "./components/CommunityPage";
 import ThemedSelect from "./components/ThemedSelect";
-import ConnectionExplorer from "./components/ConnectionExplorer";
-import EvaluationDashboard from "./components/EvaluationDashboard";
 import { useAuth } from "./hooks/useAuth";
 import ImportLibrary from "./components/ImportLibrary";
 import { mediaItems } from "./data/media";
-import Toast, { useToast } from "./components/Toast";
+import Toast from "./components/Toast";
+import { useToast } from "./hooks/useToast";
+import DiscoverDashboard from "./components/DiscoverDashboard";
 import {
   AccountApiError,
   getCurrentAccount,
@@ -36,6 +34,14 @@ import { getCatalog, getCatalogFilters, getSemanticCatalog } from "./services/ca
 import type { Account } from "./services/accountApi";
 import type { CoreMediaCategory, LibraryActivity, Media, MediaCategory, MediaFilter, Recommendation, RecommendationPage, SavedMedia, SavedMediaUpdate } from "./types/media";
 import "./App.css";
+
+const CommunityPage = lazy(() => import("./components/CommunityPage"));
+
+const EvaluationDashboard = lazy(() => import("./components/EvaluationDashboard"));
+
+const TasteMap = lazy(() => import("./components/TasteMap"));
+
+const ConnectionExplorer = lazy(() => import("./components/ConnectionExplorer"));
 
 const categories: MediaFilter[] = ["All", "Movies", "TV", "Books", "Music", "Games", "Podcasts"];
 
@@ -68,19 +74,6 @@ type SocialPrivacy = "private" | "friends" | "community";
 type CategoryMix = Record<CoreMediaCategory, number>;
 type RecommendationTuning = { popularity: number; novelty: number; familiarity: number };
 const defaultRecommendationTuning: RecommendationTuning = { popularity: 20, novelty: 15, familiarity: 65 };
-type HeroSlide = {
-  eyebrow: string;
-  headline: string;
-  highlight: string;
-  description: string;
-  action: string;
-  destination: Page;
-  category?: MediaFilter;
-  artwork: Media[];
-  landscapeImage?: string;
-  landscapeAlt?: string;
-};
-
 const mediaCategories: CoreMediaCategory[] = ["Movies", "Books", "Music"];
 const recommendationBatchSize = 12;
 const advancedTasteLimits = { genres: 12, favoriteArtists: 8, moods: 3 } as const;
@@ -455,8 +448,7 @@ function App() {
   const [feedbackBusyIds, setFeedbackBusyIds] = useState<string[]>([]);
   const [feedbackActionError, setFeedbackActionError] = useState<string | null>(null);
   const [savingIds, setSavingIds] = useState<string[]>([]);
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [dashboardItem, setDashboardItem] = useState<Media | null>(null);
   const [isTasteSetupOpen, setIsTasteSetupOpen] = useState(false);
   const [hasDismissedTasteSetup, setHasDismissedTasteSetup] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -490,93 +482,6 @@ function App() {
     setLibraryLoadError(null);
   }, [authRequireSignIn]);
 
-  const heroSlides = useMemo<HeroSlide[]>(() => {
-    const itemFor = (mediaCategory: MediaCategory) =>
-      catalog.find((item) => item.category === mediaCategory && item.image) ??
-      mediaItems.find((item) => item.category === mediaCategory && item.image)!;
-    const findTitle = (category: MediaCategory, titles: string[]) =>
-      titles.map((title) => [...catalog, ...mediaItems].find((item) => item.category === category && item.image && item.title.toLowerCase() === title.toLowerCase()))
-        .find((item): item is Media => Boolean(item)) ?? itemFor(category);
-    const interstellar = findTitle("Movies", ["Interstellar"]);
-    const arrival = findTitle("Movies", ["Arrival"]);
-    const dune = findTitle("Movies", ["Dune"]);
-    const bladeRunner = findTitle("Movies", ["Blade Runner 2049"]);
-    const book = findTitle("Books", ["Annihilation", "The Midnight Library", "Dune"]);
-    const music = findTitle("Music", ["Random Access Memories", "Blue Train", "After Hours"]);
-    const otherBook = findTitle("Books", ["The Left Hand of Darkness", "The Midnight Library", "Project Hail Mary"]);
-    const otherAlbum = findTitle("Music", ["After Hours", "Blue Train", "In Rainbows"]);
-    const finalAlbum = findTitle("Music", ["Blue Train", "In Rainbows", "Moon Safari"]);
-
-    return [
-      {
-        eyebrow: "INTERSTELLAR · A FILM BY CHRISTOPHER NOLAN",
-        headline: "“Do not go gentle",
-        highlight: "into that good night.”",
-        description: "Some journeys across the universe still lead back to the people we love.",
-        action: "Browse movies",
-        destination: "Discover",
-        category: "Movies",
-        artwork: [interstellar],
-        landscapeImage: "/images/hero-icy-world.png",
-      },
-      {
-        eyebrow: "BOOKS · OPEN A NEW WORLD",
-        headline: "Get lost in",
-        highlight: "a good story.",
-        description: "Explore books with the ideas, settings, and feelings you want more of.",
-        action: "Explore books",
-        destination: "Discover",
-        category: "Books",
-        artwork: [book],
-        landscapeImage: "/images/hero-book-world.png",
-        landscapeAlt: "A lone traveler looks across an otherworldly landscape at sunset.",
-      },
-      {
-        eyebrow: "MUSIC · FIND YOUR SOUND",
-        headline: "Set the mood.",
-        highlight: "Press play.",
-        description: "Discover albums that belong on the soundtrack to whatever comes next.",
-        action: "Explore music",
-        destination: "Discover",
-        category: "Music",
-        artwork: [music],
-        landscapeImage: "/images/hero-music-studio.png",
-        landscapeAlt: "A vintage microphone and analog mixing desk in a softly lit recording studio.",
-      },
-      {
-        eyebrow: "TASTE MAP · FOLLOW THE THREADS",
-        headline: "See what",
-        highlight: "connects you.",
-        description: "Trace the genres and shared interests that link the things you save and enjoy.",
-        action: "Explore your Taste Map",
-        destination: "Taste Map",
-        artwork: [arrival, otherBook, otherAlbum],
-        landscapeImage: "/images/hero-taste-map.png",
-        landscapeAlt: "An observatory looks over a blue-hour valley dotted with warm lights.",
-      },
-      {
-        eyebrow: "YOUR SETTINGS · MAKE IT YOURS",
-        headline: "Shape your",
-        highlight: "next discovery.",
-        description: "Choose the balance of movies, books, and music you want in your For You picks.",
-        action: "Tune your mix",
-        destination: "Settings",
-        artwork: [dune, bladeRunner, finalAlbum],
-        landscapeImage: "/images/hero-personalization.png",
-        landscapeAlt: "A cozy reading and listening nook lit by a warm desk lamp.",
-      },
-    ];
-  }, [catalog]);
-
-  useEffect(() => {
-    if (activePage !== "Discover" || isHeroPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setHeroSlideIndex((index) => (index + 1) % heroSlides.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [activePage, heroSlides.length, isHeroPaused]);
-
-  const activeHeroSlide = heroSlides[heroSlideIndex] ?? heroSlides[0];
   const guideArtwork = useMemo(() => {
     const pick = (mediaCategory: MediaCategory) =>
       catalog.find((item) => item.category === mediaCategory && item.image) ??
@@ -1142,6 +1047,22 @@ function App() {
     }
   }
 
+  function selectCatalogCategory(next: MediaFilter) {
+    setCategory(next);
+    setActiveDiscoveryPrompt(null);
+    setGenreFilter("All genres");
+    setLanguageFilter("All languages");
+    setPageNumber(1);
+  }
+
+  function selectDashboardItem(item: Media) {
+    setDashboardItem(item);
+    requestAnimationFrame(() => {
+      document.getElementById("discover-workspace")?.scrollIntoView({ block: "nearest" });
+      document.getElementById("discover-title")?.focus({ preventScroll: true });
+    });
+  }
+
   function surpriseMe() {
     const pool = catalog.filter((item) => !savedItems.some((savedItem) => savedItem.id === item.id));
     if (!pool.length) return;
@@ -1151,6 +1072,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="dashboard-skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <a
           className="brand"
@@ -1197,8 +1119,8 @@ function App() {
         </div>
       </aside>
 
-      <main className="main-content">
-        <header className="topbar">
+      <main id="main-content" tabIndex={-1} className="main-content">
+        <header className={`topbar ${activePage === "Discover" ? "topbar-discover" : ""}`}>
           <div className="breadcrumb">
             YOUR WORLD <span>/</span> {activePage.toUpperCase()}
           </div>
@@ -1218,7 +1140,7 @@ function App() {
                   if (activePage !== "Library") navigate("Discover");
                 }}
               >
-              <span aria-hidden="true">⌕</span>
+              <Search size={17} aria-hidden="true" />
               <button
                 type="button"
                 className={`search-mode-toggle ${searchMode === "semantic" ? "active" : ""}`}
@@ -1237,7 +1159,7 @@ function App() {
                   }
                 }}
                 onFocus={() => setIsSearchFocused(true)}
-                placeholder={searchMode === "semantic" ? "Describe a mood, theme, or idea…" : "Search titles, creators, or genres..."}
+                placeholder={searchMode === "semantic" ? "Search by mood or theme" : "Search the catalog"}
                 aria-label="Search media"
               />
               {search && (
@@ -1261,7 +1183,8 @@ function App() {
                     <div className="search-suggestions-status">Searching Tastera’s catalog…</div>
                   ) : visibleMedia.length ? visibleMedia.slice(0, 7).map((item) => (
                     <button type="button" role="option" aria-selected="false" className="search-suggestion" key={item.id} onClick={() => {
-                      setSelectedSearchItem(item);
+                      if (activePage === "Discover") selectDashboardItem(item);
+                      else setSelectedSearchItem(item);
                       setSearch("");
                       setIsSearchFocused(false);
                     }}>
@@ -1299,11 +1222,15 @@ function App() {
         </header>
 
         {activePage === "ML Lab" ? (
-          <EvaluationDashboard />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading ML Lab…</div>}>
+            <EvaluationDashboard />
+          </Suspense>
         ) : activePage === "Collections" ? (
           <CollectionsPage catalog={catalog} token={authToken} />
         ) : activePage === "Community" ? (
-          <CommunityPage catalog={recommendationCatalog} savedItems={savedItems} token={authToken} />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading Community…</div>}>
+            <CommunityPage catalog={recommendationCatalog} savedItems={savedItems} token={authToken} />
+          </Suspense>
         ) : activePage === "Guide" ? (
           <section className="info-page guide-page" aria-labelledby="guide-heading">
             <div className="info-hero">
@@ -1637,14 +1564,16 @@ function App() {
             </section>
           </section>
         ) : activePage === "Taste Map" ? (
-          <TasteMap
-            savedItems={savedItems}
-            feedbackItems={recommendationFeedbackItems}
-            catalog={recommendationCatalog}
-            onExploreItem={setSelectedSearchItem}
-            onExploreTheme={setSelectedTheme}
-            onOpenCreator={setSelectedCreator}
-          />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading Taste Map…</div>}>
+            <TasteMap
+              savedItems={savedItems}
+              feedbackItems={recommendationFeedbackItems}
+              catalog={recommendationCatalog}
+              onExploreItem={setSelectedSearchItem}
+              onExploreTheme={setSelectedTheme}
+              onOpenCreator={setSelectedCreator}
+            />
+          </Suspense>
         ) : activePage === "Your Profile" ? (
           <section className="profile-page" aria-labelledby="profile-heading">
             <div className="profile-header">
@@ -1855,96 +1784,292 @@ function App() {
         ) : (
           <>
             {activePage === "Discover" && (
-              <section className={`hero ${activeHeroSlide.landscapeImage ? "hero-has-landscape" : ""}`} aria-label="Featured discoveries" aria-roledescription="carousel" aria-live="off">
-                <div className="hero-copy">
-                  <span className="eyebrow">
-                    <span className="status-dot" /> DISCOVERY, REIMAGINED
-                  </span>
-
-                  <h1>
-                    {activeHeroSlide.headline}
-                    <br />
-                    <span>{activeHeroSlide.highlight}</span>
-                  </h1>
-
-                  <p>{activeHeroSlide.description}</p>
-
-                  <button
-                    type="button"
-                    className="primary-button"
-                    onClick={() => {
-                      setSearch("");
-                      setPageNumber(1);
-                      setCategory(activeHeroSlide.category ?? "All");
-                      setLanguageFilter("All languages");
-                      navigate(activeHeroSlide.destination);
-                      if (activeHeroSlide.destination === "Discover") {
-                        window.setTimeout(() => document.getElementById("discovery")?.scrollIntoView({ behavior: "smooth" }), 0);
-                      }
-                    }}
-                  >
-                    {activeHeroSlide.action} <span>↗</span>
-                  </button>
-                  <div className="hero-controls" aria-label="Featured slide controls">
-                    <button
-                      type="button"
-                      className="hero-arrow"
-                      aria-label="Previous featured item"
-                      onClick={() => setHeroSlideIndex((index) => (index - 1 + heroSlides.length) % heroSlides.length)}
-                    >←</button>
-                    <div className="hero-dots" aria-label="Choose featured item">
-                      {heroSlides.map((slide, index) => (
-                        <button
-                          type="button"
-                          key={slide.eyebrow}
-                          className={index === heroSlideIndex ? "active" : ""}
-                          aria-label={`Show ${slide.eyebrow.toLowerCase()}`}
-                          aria-pressed={index === heroSlideIndex}
-                          onClick={() => setHeroSlideIndex(index)}
-                        />
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className="hero-arrow"
-                      aria-label="Next featured item"
-                      onClick={() => setHeroSlideIndex((index) => (index + 1) % heroSlides.length)}
-                    >→</button>
-                    <button
-                      type="button"
-                      className="hero-pause"
-                      aria-label={isHeroPaused ? "Resume featured rotation" : "Pause featured rotation"}
-                      onClick={() => setIsHeroPaused((paused) => !paused)}
-                    >{isHeroPaused ? "Play" : "Pause"}</button>
-                  </div>
-                </div>
-
-                <div className="hero-art">
-                  <span className="hero-slide-eyebrow">{activeHeroSlide.eyebrow}</span>
-                  {activeHeroSlide.landscapeImage ? (
-                    <div className="hero-single-art hero-landscape-art">
-                      <img className="hero-landscape-image" src={activeHeroSlide.landscapeImage} alt={activeHeroSlide.landscapeAlt ?? "Featured landscape artwork"} fetchPriority="high" />
-                    </div>
-                  ) : activeHeroSlide.artwork.length === 1 ? (
-                    <div className="hero-single-art">
-                      <img className="hero-art-backdrop" src={getHeroArtworkUrl(activeHeroSlide.artwork[0].image)} alt="" aria-hidden="true" onError={(event) => { event.currentTarget.style.opacity = "0"; }} />
-                      <img className="hero-art-poster" src={getHeroArtworkUrl(activeHeroSlide.artwork[0].image)} alt={`${activeHeroSlide.artwork[0].title} cover`} fetchPriority="high" onError={(event) => { event.currentTarget.style.opacity = "0"; }} />
-                    </div>
-                  ) : (
-                    <div className="hero-collage">
-                      {activeHeroSlide.artwork.map((item) => <img key={item.id} src={getHeroArtworkUrl(item.image)} alt={`${item.title} cover`} onError={(event) => { event.currentTarget.style.opacity = "0"; }} />)}
-                    </div>
-                  )}
-                  <div className="hero-art-overlay" />
-                  <div className="hero-glow" />
-                </div>
-
-                <div className="hero-index">{String(heroSlideIndex + 1).padStart(2, "0")} — {String(heroSlides.length).padStart(2, "0")}</div>
-              </section>
+              <DiscoverDashboard
+                selected={dashboardItem}
+                savedIds={saved}
+                savingIds={savingIds}
+                onSave={(id) => void toggleSaved(id)}
+                onSelect={selectDashboardItem}
+                onExplore={setSelectedSearchItem}
+                controls={
+                  <>
+                    <ThemedSelect
+                      ariaLabel="Media type"
+                      value={category}
+                      options={categories.map((item) => ({ value: item, label: `Media: ${item}` }))}
+                      onChange={(value) => selectCatalogCategory(value as MediaFilter)}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Genre filter"
+                      value={genreFilter}
+                      options={[{ value: "All genres", label: "Genre: All" }, ...availableGenres.map((genre) => ({ value: genre, label: `Genre: ${genre}` }))]}
+                      onChange={(value) => { setGenreFilter(value); setPageNumber(1); }}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Language filter"
+                      value={languageFilter}
+                      options={[{ value: "All languages", label: "Language: All" }, ...availableLanguages.map((language) => ({ value: language, label: `Language: ${languageLabel(language)}` }))]}
+                      onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Items per page"
+                      value={String(pageSize)}
+                      options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} per page` }))}
+                      onChange={(raw) => {
+                        const next = Number(raw);
+                        setPageSize(next);
+                        localStorage.setItem("tastera_catalog_page_size", String(next));
+                        setPageNumber(1);
+                      }}
+                    />
+                  </>
+                }
+              />
             )}
 
+            <section className="discovery-section" id="discovery">
+              {(catalogError || activePage === "Library") && (
+                <div
+                  className={`demo-notice ${catalogError ? "catalog-warning" : ""}`}
+                  role="status"
+                >
+                  <span className="demo-notice-mark" aria-hidden="true">✦</span>
+                  <span>
+                    <strong>{catalogError ? "Catalog offline" : "Catalog connected"}</strong>
+                    {catalogError
+                      ? ` ${catalogError}`
+                      : activePage === "Library"
+                      ? account
+                        ? " Your Library is saved to your account and syncs when you sign in elsewhere."
+                        : " Sign in to save items and sync your Library across devices."
+                      : " These catalog picks are not personalized yet."}
+                  </span>
+                </div>
+              )}
+              {savedActionError && (
+                <div className="account-feedback account-feedback-error" role="alert">
+                  {savedActionError}
+                </div>
+              )}
+              {libraryLoadError && (
+                <div className="account-feedback account-feedback-error library-load-feedback" role="alert">
+                  <span>{libraryLoadError}</span>
+                  {authToken && <button type="button" className="text-button" disabled={isLibraryRefreshing} onClick={() => void refreshLibrary()}>{isLibraryRefreshing ? "Refreshing…" : "Refresh Library ↻"}</button>}
+                </div>
+              )}
+              <div className="section-heading">
+                <div>
+                  {activePage === "Library" && <span className="eyebrow">SAVED FOR LATER</span>}
+                  <h2>{activePage === "Library" ? "Your collection" : search.trim() ? "Search results" : "More to explore"}</h2>
+                </div>
+
+                <div className="discovery-heading-actions">
+                  {activePage === "Discover" && totalPages > 1 && (
+                    <div className="pagination-quick-controls" aria-label="Quick catalog page controls">
+                      <button
+                        type="button"
+                        aria-label="Previous catalog page"
+                        disabled={pageNumber <= 1 || isCatalogLoading}
+                        onClick={() => setPageNumber((page) => Math.max(1, page - 1))}
+                      >←</button>
+                      <button
+                        type="button"
+                        aria-label="Next catalog page"
+                        disabled={pageNumber >= totalPages || isCatalogLoading}
+                        onClick={() => setPageNumber((page) => Math.min(totalPages, page + 1))}
+                      >→</button>
+                    </div>
+                  )}
+                  <span className="result-count">
+                    {(activePage === "Library"
+                      ? visibleMedia.length
+                      : catalogError
+                        ? visibleMedia.length
+                        : totalItems)
+                      .toString()
+                      .padStart(2, "0")} ITEMS
+                  </span>
+                </div>
+              </div>
+
+              {activePage === "Discover" && (
+                <section className="discovery-prompts" aria-label="Mood and occasion discovery">
+                  <div className="discovery-prompts-heading"><span className="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><span>Browse by feeling or moment</span></div>
+                  <div className="discovery-prompt-list">
+                    {discoveryPrompts.map((prompt) => (
+                      <button
+                        type="button"
+                        key={prompt.label}
+                        className={activeDiscoveryPrompt?.label === prompt.label ? "selected" : ""}
+                        aria-pressed={activeDiscoveryPrompt?.label === prompt.label}
+                        onClick={() => {
+                          const next = activeDiscoveryPrompt?.label === prompt.label ? null : prompt;
+                          setActiveDiscoveryPrompt(next);
+                          setCategory(next?.category ?? "All");
+                          setGenreFilter("All genres");
+                          setLanguageFilter("All languages");
+                          setPageNumber(1);
+                        }}
+                      >{prompt.label}</button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <div className="category-tabs" aria-label="Filter by category">
+                {categories.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={category === item ? "selected" : ""}
+                    aria-pressed={category === item}
+                    onClick={() => selectCatalogCategory(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+
+              {activePage === "Library" && account && (
+                <>
+                <ImportLibrary catalog={catalog} onSave={async (id) => { if (authToken) await saveMedia(authToken, id); }} onComplete={refreshLibrary} />
+                <section className="library-activity-panel" aria-labelledby="library-activity-heading">
+                  <div className="library-activity-heading">
+                    <div><span className="eyebrow">YOUR RECENT ACTIVITY</span><h3 id="library-activity-heading">A little history</h3></div>
+                    <span>{libraryActivity.length} recent updates</span>
+                  </div>
+                  {libraryActivity.length ? (
+                    <ol className="library-activity-list">
+                      {libraryActivity.slice(0, 8).map((event) => {
+                        const descriptions: Record<string, string> = {
+                          saved: "Added to your Library",
+                          removed: "Removed from your Library",
+                          status: `Status · ${statusLabelsForActivity(event.category, event.value)}`,
+                          rating: event.value === "cleared" ? "Rating cleared" : `Rated ${event.value}/5`,
+                          note: event.value === "cleared" ? "Private note cleared" : "Private note saved",
+                          progress: event.value === "cleared" ? "Progress cleared" : `Progress · ${event.value}%`,
+                        };
+                        return <li key={event.id}><span className="library-activity-marker" aria-hidden="true">✦</span><div><strong>{event.title}</strong><p>{descriptions[event.event_type] ?? "Library updated"}</p></div><time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time></li>;
+                      })}
+                    </ol>
+                  ) : <p className="library-activity-empty">Save an item or add a rating to start your private activity history.</p>}
+                </section>
+                </>
+              )}
+
+              {search.trim() && (
+                <p className="search-result-summary" role="status" aria-live="polite">
+                  {activePage === "Discover" && isCatalogLoading
+                    ? `Searching for “${search.trim()}”…`
+                    : "Choose a result from the search panel above to preview it."}
+                </p>
+              )}
+
+              {activePage === "Library" && isCheckingAccount ? (
+                <div className="catalog-loading" role="status">
+                  Loading your Library…
+                </div>
+              ) : activePage === "Library" && libraryLoadError && savedItems.length === 0 ? (
+                <div className="empty-state">
+                  <h3>Your Library is temporarily unavailable.</h3>
+                  <p>Your saved items are still on your account. Retry when the service is available.</p>
+                  {authToken && <button type="button" className="primary-button library-signin-button" disabled={isLibraryRefreshing} onClick={() => void refreshLibrary()}>{isLibraryRefreshing ? "Refreshing…" : "Retry loading Library"}</button>}
+                </div>
+              ) : search.trim() ? (
+                <div className="search-inline-hint">Your matching titles appear in the search panel above. Select one to see its artwork and details.</div>
+              ) : isCatalogLoading && activePage === "Discover" ? (
+                <div className="catalog-loading" role="status">
+                  Loading your discoveries…
+                </div>
+              ) : visibleMedia.length > 0 ? (
+                <div className="media-grid">
+                  {visibleMedia.map((item) => (
+                    <MediaCard
+                      key={item.id}
+                      item={item}
+                      isSaved={saved.includes(item.id)}
+                      onToggleSaved={toggleSaved}
+                      onExplore={activePage === "Discover" ? selectDashboardItem : setSelectedSearchItem}
+                      exploreLabel={activePage === "Discover" ? "View details" : undefined}
+                      onOpenCreator={setSelectedCreator}
+                      onArtworkUnavailable={(id) => setUnavailableMusicArtwork((current) => current.includes(id) ? current : [...current, id])}
+                      libraryItem={activePage === "Library" ? savedItems.find((savedItem) => savedItem.id === item.id) : undefined}
+                      onUpdateLibraryItem={activePage === "Library" ? updateLibraryItem : undefined}
+                      libraryUpdateBusy={libraryUpdateBusyIds.includes(item.id)}
+                      libraryUpdateError={libraryUpdateErrors[item.id] || null}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-state">
+                  <h3>
+                    {search.trim()
+                      ? `No matches for “${search.trim()}”`
+                      : activePage === "Library"
+                        ? "Your library is empty."
+                        : "Nothing here just yet."}
+                  </h3>
+                  <p>
+                    {search.trim()
+                      ? "Try a different title, creator, genre, or category."
+                      : activePage === "Library"
+                        ? account
+                          ? "Save a discovery with the heart button and it will appear here."
+                          : "Sign in to save discoveries to your personal Library."
+                        : "Try another search or select a different category."}
+                  </p>
+                  {activePage === "Library" && !account && !authToken && !search.trim() && (
+                    <button
+                      type="button"
+                      className="primary-button library-signin-button"
+                      onClick={() => {
+                        setAuthMode("sign-in");
+                        setAuthError(null);
+                        setIsAuthOpen(true);
+                      }}
+                    >
+                      Sign in or create an account <span>↗</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {!search.trim() && !isCatalogLoading && activePage === "Discover" && totalPages > 1 && (
+                <nav className="catalog-pagination" aria-label="Catalog pages">
+                  <button
+                    type="button"
+                    disabled={pageNumber <= 1}
+                    onClick={() => setPageNumber((page) => Math.max(1, page - 1))}
+                  >
+                    <span aria-hidden="true">←</span> Previous
+                  </button>
+                  <div className="catalog-page-numbers" aria-label="Page number">
+                    {visiblePageNumbers.map((page) => (
+                      <button
+                        type="button"
+                        key={page}
+                        className={page === pageNumber ? "current" : ""}
+                        aria-current={page === pageNumber ? "page" : undefined}
+                        aria-label={`Page ${page}`}
+                        onClick={() => setPageNumber(page)}
+                      >{page}</button>
+                    ))}
+                  </div>
+                  <span className="catalog-page-total">of {totalPages}</span>
+                  <button
+                    type="button"
+                    disabled={pageNumber >= totalPages}
+                    onClick={() => setPageNumber((page) => Math.min(totalPages, page + 1))}
+                  >
+                    Next <span aria-hidden="true">→</span>
+                  </button>
+                </nav>
+              )}
+            </section>
             {activePage === "Discover" && (
-              <section className="for-you-section" aria-labelledby="for-you-heading">
+              <details className="discover-personalization">
+                <summary>For you</summary>
+                <section className="for-you-section" aria-labelledby="for-you-heading">
                 <div className="section-heading">
                   <div>
                     <span className="eyebrow">{account ? "YOUR TASTE, YOUR NEXT PICKS" : "START PERSONALIZING BEFORE YOU SAVE"}</span>
@@ -2049,276 +2174,10 @@ function App() {
                     </ul>
                   </div>
                 )}
-              </section>
+                </section>
+              </details>
             )}
 
-            <section className="discovery-section" id="discovery">
-              <div
-                className={`demo-notice ${catalogError ? "catalog-warning" : ""}`}
-                role="status"
-              >
-                <span className="demo-notice-mark" aria-hidden="true">✦</span>
-                <span>
-                  <strong>{catalogError ? "Catalog offline" : "Catalog connected"}</strong>
-                  {catalogError
-                    ? ` ${catalogError}`
-                    : activePage === "Library"
-                    ? account
-                      ? " Your Library is saved to your account and syncs when you sign in elsewhere."
-                      : " Sign in to save items and sync your Library across devices."
-                    : " These catalog picks are not personalized yet."}
-                </span>
-              </div>
-              {savedActionError && (
-                <div className="account-feedback account-feedback-error" role="alert">
-                  {savedActionError}
-                </div>
-              )}
-              {libraryLoadError && (
-                <div className="account-feedback account-feedback-error library-load-feedback" role="alert">
-                  <span>{libraryLoadError}</span>
-                  {authToken && <button type="button" className="text-button" disabled={isLibraryRefreshing} onClick={() => void refreshLibrary()}>{isLibraryRefreshing ? "Refreshing…" : "Refresh Library ↻"}</button>}
-                </div>
-              )}
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">
-                    {activePage === "Library"
-                      ? "SAVED FOR LATER"
-                      : "CURATED FOR THE CURIOUS"}
-                  </span>
-                  <h2>
-                    {activePage === "Library"
-                      ? "Your collection"
-                      : "A good place to start."}
-                  </h2>
-                </div>
-
-                <div className="discovery-heading-actions">
-                  {activePage === "Discover" && totalPages > 1 && (
-                    <div className="pagination-quick-controls" aria-label="Quick catalog page controls">
-                      <button
-                        type="button"
-                        aria-label="Previous catalog page"
-                        disabled={pageNumber <= 1 || isCatalogLoading}
-                        onClick={() => setPageNumber((page) => Math.max(1, page - 1))}
-                      >←</button>
-                      <button
-                        type="button"
-                        aria-label="Next catalog page"
-                        disabled={pageNumber >= totalPages || isCatalogLoading}
-                        onClick={() => setPageNumber((page) => Math.min(totalPages, page + 1))}
-                      >→</button>
-                    </div>
-                  )}
-                  <span className="result-count">
-                    {(activePage === "Library"
-                      ? visibleMedia.length
-                      : catalogError
-                        ? visibleMedia.length
-                        : totalItems)
-                      .toString()
-                      .padStart(2, "0")} ITEMS
-                  </span>
-                </div>
-              </div>
-
-              {activePage === "Discover" && (
-                <section className="discovery-prompts" aria-label="Mood and occasion discovery">
-                  <div className="discovery-prompts-heading"><span className="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><span>Browse by feeling or moment</span></div>
-                  <div className="discovery-prompt-list">
-                    {discoveryPrompts.map((prompt) => (
-                      <button
-                        type="button"
-                        key={prompt.label}
-                        className={activeDiscoveryPrompt?.label === prompt.label ? "selected" : ""}
-                        aria-pressed={activeDiscoveryPrompt?.label === prompt.label}
-                        onClick={() => {
-                          const next = activeDiscoveryPrompt?.label === prompt.label ? null : prompt;
-                          setActiveDiscoveryPrompt(next);
-                          setCategory(next?.category ?? "All");
-                          setGenreFilter("All genres");
-                          setLanguageFilter("All languages");
-                          setPageNumber(1);
-                        }}
-                      >{prompt.label}</button>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              <div className="category-tabs" aria-label="Filter by category">
-                {categories.map((item) => (
-                  <button
-                    type="button"
-                    key={item}
-                    className={category === item ? "selected" : ""}
-                    aria-pressed={category === item}
-                    onClick={() => {
-                      setCategory(item);
-                      setActiveDiscoveryPrompt(null);
-                      setGenreFilter("All genres");
-                      setLanguageFilter("All languages");
-                      setPageNumber(1);
-                    }}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-
-              {activePage === "Discover" && (
-                <div className="catalog-filter-row">
-                  <label htmlFor="catalog-page-size">Items per page</label>
-                  <ThemedSelect ariaLabel="Items per page" id="catalog-page-size" value={String(pageSize)} options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} items` }))} onChange={(raw) => {
-                    const next = Number(raw);
-                    setPageSize(next);
-                    localStorage.setItem("tastera_catalog_page_size", String(next));
-                    setPageNumber(1);
-                  }} />
-                  <label htmlFor="catalog-genre-filter">Genre</label>
-                  <ThemedSelect ariaLabel="Genre filter" id="catalog-genre-filter" value={genreFilter} options={[{ value: "All genres", label: "All genres" }, ...availableGenres.map((genre) => ({ value: genre, label: genre }))]} onChange={(value) => { setGenreFilter(value); setPageNumber(1); }} />
-                  <label htmlFor="catalog-language-filter">Language</label>
-                  <ThemedSelect ariaLabel="Language filter" id="catalog-language-filter" value={languageFilter} options={[{ value: "All languages", label: "All languages" }, ...availableLanguages.map((language) => ({ value: language, label: languageLabel(language) }))]} onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }} />
-                  <span>Catalog is ordered by popularity. More filters appear as reliable metadata becomes available.</span>
-                </div>
-              )}
-
-              {activePage === "Library" && account && (
-                <>
-                <ImportLibrary catalog={catalog} onSave={async (id) => { if (authToken) await saveMedia(authToken, id); }} onComplete={refreshLibrary} />
-                <section className="library-activity-panel" aria-labelledby="library-activity-heading">
-                  <div className="library-activity-heading">
-                    <div><span className="eyebrow">YOUR RECENT ACTIVITY</span><h3 id="library-activity-heading">A little history</h3></div>
-                    <span>{libraryActivity.length} recent updates</span>
-                  </div>
-                  {libraryActivity.length ? (
-                    <ol className="library-activity-list">
-                      {libraryActivity.slice(0, 8).map((event) => {
-                        const descriptions: Record<string, string> = {
-                          saved: "Added to your Library",
-                          removed: "Removed from your Library",
-                          status: `Status · ${statusLabelsForActivity(event.category, event.value)}`,
-                          rating: event.value === "cleared" ? "Rating cleared" : `Rated ${event.value}/5`,
-                          note: event.value === "cleared" ? "Private note cleared" : "Private note saved",
-                          progress: event.value === "cleared" ? "Progress cleared" : `Progress · ${event.value}%`,
-                        };
-                        return <li key={event.id}><span className="library-activity-marker" aria-hidden="true">✦</span><div><strong>{event.title}</strong><p>{descriptions[event.event_type] ?? "Library updated"}</p></div><time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time></li>;
-                      })}
-                    </ol>
-                  ) : <p className="library-activity-empty">Save an item or add a rating to start your private activity history.</p>}
-                </section>
-                </>
-              )}
-
-              {search.trim() && (
-                <p className="search-result-summary" role="status" aria-live="polite">
-                  {activePage === "Discover" && isCatalogLoading
-                    ? `Searching for “${search.trim()}”…`
-                    : "Choose a result from the search panel above to preview it."}
-                </p>
-              )}
-
-              {activePage === "Library" && isCheckingAccount ? (
-                <div className="catalog-loading" role="status">
-                  Loading your Library…
-                </div>
-              ) : activePage === "Library" && libraryLoadError && savedItems.length === 0 ? (
-                <div className="empty-state">
-                  <h3>Your Library is temporarily unavailable.</h3>
-                  <p>Your saved items are still on your account. Retry when the service is available.</p>
-                  {authToken && <button type="button" className="primary-button library-signin-button" disabled={isLibraryRefreshing} onClick={() => void refreshLibrary()}>{isLibraryRefreshing ? "Refreshing…" : "Retry loading Library"}</button>}
-                </div>
-              ) : search.trim() ? (
-                <div className="search-inline-hint">Your matching titles appear in the search panel above. Select one to see its artwork and details.</div>
-              ) : isCatalogLoading && activePage === "Discover" ? (
-                <div className="catalog-loading" role="status">
-                  Loading your discoveries…
-                </div>
-              ) : visibleMedia.length > 0 ? (
-                <div className="media-grid">
-                  {visibleMedia.map((item) => (
-                    <MediaCard
-                      key={item.id}
-                      item={item}
-                      isSaved={saved.includes(item.id)}
-                      onToggleSaved={toggleSaved}
-                      onExplore={setSelectedSearchItem}
-                      onOpenCreator={setSelectedCreator}
-                      onArtworkUnavailable={(id) => setUnavailableMusicArtwork((current) => current.includes(id) ? current : [...current, id])}
-                      libraryItem={activePage === "Library" ? savedItems.find((savedItem) => savedItem.id === item.id) : undefined}
-                      onUpdateLibraryItem={activePage === "Library" ? updateLibraryItem : undefined}
-                      libraryUpdateBusy={libraryUpdateBusyIds.includes(item.id)}
-                      libraryUpdateError={libraryUpdateErrors[item.id] || null}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-state">
-                  <h3>
-                    {search.trim()
-                      ? `No matches for “${search.trim()}”`
-                      : activePage === "Library"
-                        ? "Your library is empty."
-                        : "Nothing here just yet."}
-                  </h3>
-                  <p>
-                    {search.trim()
-                      ? "Try a different title, creator, genre, or category."
-                      : activePage === "Library"
-                        ? account
-                          ? "Save a discovery with the heart button and it will appear here."
-                          : "Sign in to save discoveries to your personal Library."
-                        : "Try another search or select a different category."}
-                  </p>
-                  {activePage === "Library" && !account && !authToken && !search.trim() && (
-                    <button
-                      type="button"
-                      className="primary-button library-signin-button"
-                      onClick={() => {
-                        setAuthMode("sign-in");
-                        setAuthError(null);
-                        setIsAuthOpen(true);
-                      }}
-                    >
-                      Sign in or create an account <span>↗</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {!search.trim() && !isCatalogLoading && activePage === "Discover" && totalPages > 1 && (
-                <nav className="catalog-pagination" aria-label="Catalog pages">
-                  <button
-                    type="button"
-                    disabled={pageNumber <= 1}
-                    onClick={() => setPageNumber((page) => Math.max(1, page - 1))}
-                  >
-                    <span aria-hidden="true">←</span> Previous
-                  </button>
-                  <div className="catalog-page-numbers" aria-label="Page number">
-                    {visiblePageNumbers.map((page) => (
-                      <button
-                        type="button"
-                        key={page}
-                        className={page === pageNumber ? "current" : ""}
-                        aria-current={page === pageNumber ? "page" : undefined}
-                        aria-label={`Page ${page}`}
-                        onClick={() => setPageNumber(page)}
-                      >{page}</button>
-                    ))}
-                  </div>
-                  <span className="catalog-page-total">of {totalPages}</span>
-                  <button
-                    type="button"
-                    disabled={pageNumber >= totalPages}
-                    onClick={() => setPageNumber((page) => Math.min(totalPages, page + 1))}
-                  >
-                    Next <span aria-hidden="true">→</span>
-                  </button>
-                </nav>
-              )}
-            </section>
           </>
         )}
 
@@ -2336,20 +2195,22 @@ function App() {
 
       {!isAuthOpen && isTasteSetupOpen && account && <TasteSetup catalog={recommendationCatalog} initial={tastePreferences} onSave={saveTasteSetup} onCancel={() => { setIsTasteSetupOpen(false); setHasDismissedTasteSetup(true); }} />}
 
-      {(selectedSearchItem || selectedCreator || selectedTheme) && (
-        <ConnectionExplorer
-          key={selectedSearchItem?.id ?? selectedCreator ?? selectedTheme}
-          item={selectedSearchItem}
-          creator={selectedCreator}
-          theme={selectedTheme}
-          catalog={recommendationCatalog}
-          savedItems={savedItems}
-          feedbackItems={recommendationFeedbackItems}
-          authToken={authToken}
-          onRequireSignIn={() => { setAuthMode("sign-in"); setAuthError(null); setIsAuthOpen(true); }}
-          onToggleSaved={toggleSaved}
-          onClose={() => { setSelectedSearchItem(null); setSelectedCreator(null); setSelectedTheme(null); }}
-        />
+      {!isAuthOpen && (selectedSearchItem || selectedCreator || selectedTheme) && (
+        <Suspense fallback={null}>
+          <ConnectionExplorer
+            key={selectedSearchItem?.id ?? selectedCreator ?? selectedTheme}
+            item={selectedSearchItem}
+            creator={selectedCreator}
+            theme={selectedTheme}
+            catalog={recommendationCatalog}
+            savedItems={savedItems}
+            feedbackItems={recommendationFeedbackItems}
+            authToken={authToken}
+            onRequireSignIn={() => { setAuthMode("sign-in"); setAuthError(null); setIsAuthOpen(true); }}
+            onToggleSaved={toggleSaved}
+            onClose={() => { setSelectedSearchItem(null); setSelectedCreator(null); setSelectedTheme(null); }}
+          />
+        </Suspense>
       )}
 
       {isAuthOpen && (

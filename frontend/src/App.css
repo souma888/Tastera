@@ -2216,6 +2216,7 @@
 
 .settings-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   max-width: 1050px;
   padding: 38px 0 56px;
@@ -3394,3 +3395,7 @@ button:active:not(:disabled),
   background: rgba(255, 255, 255, 0.08);
 }
 
+
+@media (max-width: 650px) {
+  .settings-strategy-row { flex-wrap: wrap; }
+}

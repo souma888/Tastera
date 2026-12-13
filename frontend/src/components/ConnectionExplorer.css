@@ -60,3 +60,16 @@
 .connection-ai-result p { margin: 0; color: var(--text-secondary); font-size: 11px; line-height: 1.65; }
 .connection-ai-result small,.connection-ai-error { color: var(--text-muted); font-size: 9px; line-height: 1.6; }
 .connection-ai-error { color: #ffaaaa; }
+
+/* Position the keyboard-accessible portal independently of its backdrop. */
+.connection-explorer-backdrop { display: block; padding: 0; }
+.connection-explorer {
+  position: fixed;
+  z-index: 86;
+  inset: 50% auto auto 50%;
+  width: min(1020px, calc(100% - 24px));
+  max-height: 90dvh;
+  transform: translate(-50%, -50%);
+}
+.connection-explorer-close { width: 44px; height: 44px; }
+.connection-explorer :is(a, button):focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }

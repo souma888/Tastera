@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getCanonicalCreator, getCatalog, getMediaRelationships, getSemanticCatalog, type MediaRelationship } from "../services/catalogApi";
 import { explainConnection, type ConnectionExplanation } from "../services/aiApi";
 import type { Media } from "../types/media";
@@ -70,6 +71,7 @@ function mergeMedia(...groups: Media[][]) {
 }
 
 export default function ConnectionExplorer({ item, creator, theme, catalog, savedItems, feedbackItems, authToken, onRequireSignIn, onToggleSaved, onClose }: Props) {
+  const opener = useRef<HTMLElement | null>(null);
   const [activeItem, setActiveItem] = useState<Media | null>(item ?? null);
   const [creatorPage, setCreatorPage] = useState(creator ?? null);
   const [themePage, setThemePage] = useState(theme ?? null);
@@ -196,14 +198,29 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
   const crossMediaSemanticResults = semanticResults.filter(({ item: result }) => result.category !== activeItem?.category);
 
   return (
-    <div className="connection-explorer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="connection-explorer" role="dialog" aria-modal="true" aria-label={creatorPage ? `${creatorPage} creator page` : `${activeItem?.title ?? "Discovery"} connections`}>
-        <button type="button" className="connection-explorer-close" onClick={onClose} aria-label="Close connections">×</button>
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="connection-explorer-backdrop" />
+        <Dialog.Content
+          className="connection-explorer"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            const focused = document.activeElement;
+            if (focused instanceof HTMLElement) opener.current = focused;
+            event.preventDefault();
+            document.getElementById("connection-close")?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (!document.querySelector(".auth-backdrop")) opener.current?.focus();
+          }}
+        >
+        <Dialog.Close id="connection-close" className="connection-explorer-close" aria-label="Close connections">×</Dialog.Close>
         {themePage ? (
           <>
             <header className="connection-explorer-heading">
               <span className="eyebrow">CATALOG THEME · EXACT GENRE TAG</span>
-              <h2>{themePage}</h2>
+              <Dialog.Title>{themePage}</Dialog.Title>
               <p>Items below have an exact normalized catalog genre match. Your saved and rated items are surfaced first.</p>
               <button type="button" className="connection-back-link" onClick={onClose}>← Back to Taste Map</button>
             </header>
@@ -221,7 +238,7 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
           <>
             <header className="connection-explorer-heading">
               <span className="eyebrow">CREATOR PAGE · CATALOG CREDIT</span>
-              <h2>{creatorPage}</h2>
+              <Dialog.Title>{creatorPage}</Dialog.Title>
               <p>Titles grouped by the same creator credit in Tastera’s catalog.</p>
               <button type="button" className="connection-back-link" onClick={() => {
                 if (activeItem || item) { setCreatorPage(null); if (!activeItem) setActiveItem(item ?? null); }
@@ -243,13 +260,14 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
               {activeItem.image ? <img src={activeItem.image} alt="" /> : <div className="connection-result-placeholder">{activeItem.category}</div>}
               <div>
                 <span className="eyebrow">{activeItem.category} · {activeItem.genre}</span>
-                <h2>{activeItem.title}</h2>
+                <Dialog.Title>{activeItem.title}</Dialog.Title>
                 <button type="button" className="connection-creator-button" onClick={() => setCreatorPage(activeItem.creator)}>{activeItem.creator} · View creator page ↗</button>
                 <p>{activeItem.description || activeItem.connection}</p>
                 <button type="button" className="connection-save-button" onClick={() => onToggleSaved(activeItem.id)}>{activeIds.has(activeItem.id) && savedItems.some((saved) => saved.id === activeItem.id) ? "Saved to Library ✓" : "Save to Library ♡"}</button>
               </div>
             </div>
-            <div className="connection-results-heading"><div><span className="eyebrow">FOLLOW A PATHWAY</span><h3>Related across movies, books & music</h3></div><span>{pathways.length} links</span></div>
+            <div className="connection-pathways">
+            <div className="connection-results-heading"><h3>Catalog connections</h3><span>{pathways.length} links</span></div>
             {isLoading && <p className="connection-loading">Checking the catalog for shared creators and genres…</p>}
             <div className="connection-results-grid">
               {pathways.map(({ item: entry, evidence }) => <article className="connection-result-card" key={entry.id}>
@@ -265,6 +283,7 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
                   {explanationErrors[entry.id] && <small className="connection-ai-error" role="alert">{explanationErrors[entry.id]}</small>}
                 </div>
               </article>)}
+            </div>
             </div>
             <div className="connection-semantic-section">
               <div className="connection-results-heading"><div><span className="eyebrow">MODEL-INFERRED SIMILARITY</span><h3>Related by meaning</h3></div><span>{crossMediaSemanticResults.length} matches</span></div>
@@ -290,7 +309,8 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
             <p className="connection-evidence-note">Catalog genres and creator credits are metadata evidence. Editorial-theme links are interpretive, and are shown only when both Tastera notes use the same theme word. Your saves and feedback are labeled separately.</p>
           </>
         ) : null}
-      </section>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

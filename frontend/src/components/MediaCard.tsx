@@ -58,6 +58,7 @@ export default function MediaCard({
   onRecommendationFeedback,
   onArtworkUnavailable,
   onExplore,
+  exploreLabel = "Explore connections",
   onOpenCreator,
   libraryItem,
   onUpdateLibraryItem,
@@ -146,7 +147,7 @@ export default function MediaCard({
         <span>WHY IT CONNECTS</span>
         {recommendationReason ?? item.connection}
       </p>
-      {onExplore && <button type="button" className="media-explore-link" onClick={() => onExplore(item)}>Explore connections <span aria-hidden="true">↗</span></button>}
+      {onExplore && <button type="button" className="media-explore-link" onClick={() => onExplore(item)}>{exploreLabel} <span aria-hidden="true">↗</span></button>}
       {onRecommendationFeedback && (
         <div
           className="recommendation-feedback"

@@ -1,0 +1,171 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, X } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { getCatalog, getMediaRelationships, type MediaRelationship } from "../services/catalogApi";
+import { mediaItems } from "../data/media";
+import type { Media, MediaCategory } from "../types/media";
+import "./DiscoverDashboard.css";
+
+const arrivalSeed = mediaItems.find((item) => item.id === "arrival")!;
+const arrivalCover = "/images/arrival-feature.jpg";
+const storyCover = "/images/story-of-your-life-feature.jpg";
+// These two editorial examples also keep the featured panel useful offline.
+const arrivalSuggestions = mediaItems.filter(({ id }) => id === "dune-book" || id === "interstellar");
+const storySource = "https://catalog.afi.com/Film/70894-ARRIVAL";
+const mediaLabels: Record<MediaCategory, string> = {
+  Movies: "Film", TV: "TV series", Books: "Book", Music: "Music", Games: "Game", Podcasts: "Podcast",
+};
+
+function isArrival(item: Media) {
+  return item.category === "Movies" && item.title.toLowerCase() === "arrival" &&
+    item.creator.toLowerCase().includes("denis villeneuve");
+}
+
+function Artwork({ src, title, className }: { src?: string | null; title: string; className: string }) {
+  return (
+    <span className={className}>
+      <span aria-hidden="true">{title.slice(0, 1)}</span>
+      {src && <img key={src} src={src} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
+    </span>
+  );
+}
+
+interface DashboardProps {
+  selected: Media | null;
+  savedIds: string[];
+  savingIds: string[];
+  onSelect: (item: Media) => void;
+  onSave: (id: string) => void;
+  onExplore: (item: Media) => void;
+  controls: ReactNode;
+}
+
+export default function DiscoverDashboard({
+  selected, savedIds, savingIds, onSelect, onSave, onExplore, controls,
+}: DashboardProps) {
+  const reduceMotion = useReducedMotion();
+  const [defaultItem, setDefaultItem] = useState<Media | null>(null);
+  const [connectionPage, setConnectionPage] = useState<{ id: string; links: MediaRelationship[] }>();
+  const item = selected ?? defaultItem ?? arrivalSeed;
+  const catalogId = (selected ?? defaultItem)?.id;
+  const isFeaturedFilm = isArrival(item);
+  const saved = savedIds.includes(item.id);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getCatalog({ category: "Movies", q: "Arrival", limit: 20 }, controller.signal)
+      .then((page) => { if (!controller.signal.aborted) setDefaultItem(page.items.find(isArrival) ?? null); })
+      .catch(() => { /* The editorial example is available offline. */ });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!catalogId) return;
+    const controller = new AbortController();
+    void getMediaRelationships(catalogId, controller.signal)
+      .then((links) => { if (!controller.signal.aborted) setConnectionPage({ id: catalogId, links }); })
+      .catch(() => { if (!controller.signal.aborted) setConnectionPage({ id: catalogId, links: [] }); });
+    return () => controller.abort();
+  }, [catalogId]);
+
+  const links = connectionPage?.id === catalogId ? connectionPage?.links ?? [] : [];
+  const shownLinks = links
+    .filter(({ item: other }) => !isFeaturedFilm || !/stor(?:y|ies) of your life/i.test(other.title))
+    .map(({ item: other, type }) => ({ item: other, label: type.replace(/[_-]/g, " ") }));
+  if (isFeaturedFilm) {
+    for (const suggestion of arrivalSuggestions) {
+      if (!shownLinks.some(({ item: other }) => other.title === suggestion.title && other.category === suggestion.category)) {
+        shownLinks.push({ item: suggestion, label: "Editorial pick" });
+      }
+    }
+  }
+  const visibleLinks = shownLinks.slice(0, isFeaturedFilm ? 2 : 3);
+
+  return (
+    <section className="discover-dashboard" aria-label="Discover dashboard">
+      <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
+      <LazyMotion features={domAnimation}>
+        <m.div
+          className="discover-workspace"
+          id="discover-workspace"
+          initial={reduceMotion ? false : { opacity: 0, y: 7 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: "easeOut" }}
+        >
+          <article className="discover-overview" aria-labelledby="discover-title">
+            <Artwork src={isFeaturedFilm ? arrivalCover : item.image} title={item.title} className="discover-poster" />
+            <div className="discover-title-info">
+              <h1 id="discover-title" tabIndex={-1}>{item.title}</h1>
+              <p className="discover-metadata">{[mediaLabels[item.category], isFeaturedFilm ? "2016" : null, item.genre].filter(Boolean).join(" · ")}</p>
+              <p className="discover-credit">{item.creator}</p>
+              <p className="discover-description">{isFeaturedFilm
+                ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."
+                : item.description || item.connection}</p>
+              <div className="discover-title-actions">
+                {item.watch_url && <a className="primary-button" href={item.watch_url} target="_blank" rel="noreferrer">
+                  <Play size={16} aria-hidden="true" /> Watch options{item.provider_region ? ` (${item.provider_region})` : ""}
+                </a>}
+                {catalogId && <button type="button" className={item.watch_url ? "discover-outline-action" : "discover-outline-action discover-save-primary"} onClick={() => onSave(item.id)} disabled={savingIds.includes(item.id)}>
+                  {saved ? <Check size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
+                  {saved ? "Saved to Library" : "Add to Library"}
+                </button>}
+                <button type="button" className="discover-outline-action" onClick={() => onExplore(item)}>
+                  <Link2 size={16} aria-hidden="true" /> Explore connections
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <aside className="discover-connections" aria-labelledby="discover-connections-heading">
+            <div className="discover-connections-heading">
+              <h2 id="discover-connections-heading"><Link2 size={17} aria-hidden="true" /> Connected items</h2>
+              <button type="button" className="discover-text-action" onClick={() => onExplore(item)}>View all <ArrowRight size={14} aria-hidden="true" /></button>
+            </div>
+            {isFeaturedFilm && (
+              <Dialog.Root>
+                <Dialog.Trigger asChild>
+                  <button type="button" className="discover-relationship discover-relationship-featured">
+                    <Artwork src={storyCover} title="Stories of Your Life and Others" className="discover-book-cover" />
+                    <span className="discover-relationship-copy">
+                      <span className="discover-relationship-type"><Check size={13} aria-hidden="true" /> Verified adaptation</span>
+                      <strong>Stories of Your Life and Others</strong>
+                      <small>Book · Ted Chiang</small>
+                      <span>The collection includes “Story of Your Life,” the short story that Arrival adapts.</span>
+                    </span>
+                    <ArrowRight className="discover-relationship-arrow" size={17} aria-hidden="true" />
+                  </button>
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="discover-proof-overlay" />
+                  <Dialog.Content className="discover-proof">
+                    <Dialog.Close className="discover-proof-close" aria-label="Close adaptation details"><X size={20} aria-hidden="true" /></Dialog.Close>
+                    <Dialog.Title>From story to film</Dialog.Title>
+                    <Dialog.Description>Denis Villeneuve’s Arrival (2016) adapts Ted Chiang’s “Story of Your Life.” The short story was first published in 1998 and later appeared in Stories of Your Life and Others.</Dialog.Description>
+                    <a className="discover-outline-action" href={storySource} target="_blank" rel="noreferrer">
+                      <BookOpen size={16} aria-hidden="true" /> AFI film entry <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+            )}
+            {visibleLinks.map(({ item: related, label }) => (
+              <button type="button" className="discover-relationship" key={related.id} onClick={() => onSelect(related)}>
+                <Artwork src={related.image} title={related.title} className="discover-book-cover" />
+                <span className="discover-relationship-copy">
+                  <strong>{related.title}</strong>
+                  <small>{mediaLabels[related.category]} · {label}</small>
+                </span>
+                <ArrowRight className="discover-relationship-arrow" size={16} aria-hidden="true" />
+              </button>
+            ))}
+            {!isFeaturedFilm && !visibleLinks.length && <p className="discover-no-links">
+              {connectionPage?.id !== catalogId ? "Looking for catalog links…" : "Open the connection explorer to see related genres, creators, and themes."}
+            </p>}
+          </aside>
+        </m.div>
+      </LazyMotion>
+    </section>
+  );
+}

@@ -82,6 +82,7 @@ export interface MediaCardProps {
   onRecommendationFeedback?: (id: string, feedback: "more" | "less" | null) => void;
   onArtworkUnavailable?: (id: string) => void;
   onExplore?: (item: Media) => void;
+  exploreLabel?: string;
   onOpenCreator?: (creator: string) => void;
   libraryItem?: SavedMedia;
   onUpdateLibraryItem?: (id: string, update: SavedMediaUpdate) => void;
