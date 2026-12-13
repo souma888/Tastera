@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, RefreshCw, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { getCatalog, getMediaRelationships, type MediaRelationship } from "../services/catalogApi";
-import { editorialNote, normalizeGenre, sharedCatalogGenres } from "../data/connectionEvidence";
+import { editorialNote } from "../data/connectionEvidence";
 import { mediaItems } from "../data/media";
 import type { Media, MediaCategory } from "../types/media";
 import "./DiscoverDashboard.css";
@@ -18,18 +18,36 @@ export const featuredConnectionHash = "#arrival-adaptation";
 
 const reviewedConnections = [
   {
+    id: "arrival",
+    target: "Stories of Your Life and Others",
+    credit: "Book · Ted Chiang",
+    label: "Verified adaptation",
+    artwork: storyCover,
+    targetCategory: "Books",
     title: "Arrival → Story of Your Life",
     evidence: "Denis Villeneuve’s Arrival (2016) adapts Ted Chiang’s “Story of Your Life.” The short story was first published in 1998 and later appeared in Stories of Your Life and Others.",
     source: "AFI film entry",
     href: "https://catalog.afi.com/Film/70894-ARRIVAL",
   },
   {
+    id: "dune-book",
+    target: "Dune (2021)",
+    credit: "Film · Denis Villeneuve",
+    label: "Verified adaptation",
+    artwork: "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+    targetCategory: "Movies",
     title: "Dune → Frank Herbert’s novel",
     evidence: "Denis Villeneuve’s Dune (2021) adapts part of Frank Herbert’s 1965 novel. The Venice Film Festival credits the novel as the film’s source.",
     source: "Venice Film Festival entry",
     href: "https://www.labiennale.org/en/cinema/2021/lineup/out-competition/dune",
   },
   {
+    id: "interstellar",
+    target: "Interstellar (Original Motion Picture Soundtrack)",
+    credit: "Music · Hans Zimmer",
+    label: "Original score",
+    artwork: null,
+    targetCategory: "Music",
     title: "Interstellar → Hans Zimmer’s soundtrack",
     evidence: "Hans Zimmer composed the score for Christopher Nolan’s Interstellar. WaterTower Music released it as the film’s original soundtrack.",
     source: "WaterTower soundtrack listing",
@@ -58,7 +76,7 @@ interface DashboardProps {
   selected: Media | null;
   savedIds: string[];
   savingIds: string[];
-  onSelect: (item: Media) => void;
+  onSelect: (item: Media | null) => void;
   onSave: (id: string) => void;
   onExplore: (item: Media) => void;
   controls: ReactNode;
@@ -70,74 +88,39 @@ export default function DiscoverDashboard({
   selected, savedIds, savingIds, onSelect, onSave, onExplore, controls, featuredConnectionOpen, onFeaturedConnectionChange,
 }: DashboardProps) {
   const reduceMotion = useReducedMotion();
+  const [featureIndex, setFeatureIndex] = useState(0);
+  const feature = reviewedConnections[featureIndex];
+  const seed = mediaItems.find(({ id }) => id === feature.id) ?? arrivalSeed;
   const [reviewedIndex, setReviewedIndex] = useState(0);
   const reviewed = reviewedConnections[reviewedIndex];
-  const [defaultItem, setDefaultItem] = useState<Media | null>(null);
+  const [featureItem, setFeatureItem] = useState<{ seedId: string; item: Media }>();
   const [connectionPage, setConnectionPage] = useState<{ id: string; links: MediaRelationship[] }>();
-  const item = selected ?? defaultItem ?? arrivalSeed;
-  const catalogId = (selected ?? defaultItem)?.id;
+  const catalogItem = selected ?? (featureItem?.seedId === seed.id ? featureItem.item : undefined);
+  const item = catalogItem ?? seed;
+  const catalogId = catalogItem?.id;
+  const showFeature = !selected || isArrival(item);
+  const heroConnection = selected ? reviewedConnections[0] : feature;
   const isFeaturedFilm = isArrival(item);
   const saved = savedIds.includes(item.id);
 
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshResult, setRefreshResult] = useState<{ id: string; reason: string } | null>(null);
-  const refreshedIds = useRef(new Set<string>());
-  const refreshRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => refreshRequest.current?.abort(), [item.id]);
-
-  async function refreshDiscover() {
-    if (refreshing) return;
-    const controller = new AbortController();
-    refreshRequest.current = controller;
-    setRefreshing(true);
-    setRefreshResult(null);
-    const genres = normalizeGenre(item.genre).slice(0, 3);
-    const filters = genres.flatMap((genre) => genre === "science fiction" ? ["Science Fiction", "Sci-Fi"] : [genre]);
-    try {
-      const pages = await Promise.allSettled([undefined, ...filters].map((genre) =>
-        getCatalog({ category: "Movies", genre, limit: genre ? 24 : 50 }, controller.signal),
-      ));
-      if (controller.signal.aborted) return;
-      const sourced = new Map(links.filter(({ item: related }) => related.category === "Movies")
-        .map((relationship) => [relationship.item.id, relationship]));
-      const catalogMovies = pages.flatMap((page) => page.status === "fulfilled" ? page.value.items : []);
-      const candidates = [...new Map([...mediaItems.filter((entry) => entry.category === "Movies"),
-        ...catalogMovies, ...[...sourced.values()].map(({ item: related }) => related)].map((entry) => [entry.id, entry])).values()]
-        .filter((entry) => entry.title.trim().toLowerCase() !== item.title.trim().toLowerCase())
-        .map((entry) => ({
-          entry, relationship: sourced.get(entry.id),
-          genre: sharedCatalogGenres(item, entry)[0],
-        }))
-        .sort((a, b) => Number(Boolean(b.relationship)) - Number(Boolean(a.relationship)) ||
-          Number(Boolean(b.genre)) - Number(Boolean(a.genre)) ||
-          (b.entry.popularity_score ?? 0) - (a.entry.popularity_score ?? 0));
-      const pick = candidates.find(({ entry }) => !refreshedIds.current.has(entry.id)) ?? candidates[0];
-      if (!pick) {
-        setRefreshResult({ id: item.id, reason: "There are no other films available right now." });
-        return;
-      }
-      refreshedIds.current.add(item.id);
-      if (refreshedIds.current.has(pick.entry.id)) refreshedIds.current.clear();
-      setRefreshResult({
-        id: pick.entry.id,
-        reason: pick.relationship
-          ? `Catalog connection to ${item.title}: ${pick.relationship.type.replace(/[_-]/g, " ")}.`
-          : pick.genre ? `Shares the ${pick.genre} catalog genre with ${item.title}.`
-            : catalogMovies.length ? "A popular film from the catalog." : "A film from the offline catalog.",
-      });
-      onSelect(pick.entry);
-    } finally {
-      setRefreshing(false);
-    }
+  function moveFeature(direction: number) {
+    const next = (featureIndex + direction + reviewedConnections.length) % reviewedConnections.length;
+    setFeatureIndex(next);
+    setReviewedIndex(next);
+    onSelect(null);
   }
 
   useEffect(() => {
     const controller = new AbortController();
-    void getCatalog({ category: "Movies", q: "Arrival", limit: 20 }, controller.signal)
-      .then((page) => { if (!controller.signal.aborted) setDefaultItem(page.items.find(isArrival) ?? null); })
+    void getCatalog({ category: seed.category, q: seed.title, limit: 20 }, controller.signal)
+      .then((page) => {
+        const match = page.items.find((entry) => entry.title.toLowerCase() === seed.title.toLowerCase() &&
+          entry.creator.toLowerCase().includes(seed.creator.toLowerCase()));
+        if (match && !controller.signal.aborted) setFeatureItem({ seedId: seed.id, item: match });
+      })
       .catch(() => { /* The editorial example is available offline. */ });
     return () => controller.abort();
-  }, []);
+  }, [seed]);
 
   useEffect(() => {
     if (!catalogId) return;
@@ -166,17 +149,21 @@ export default function DiscoverDashboard({
       <header className="discover-intro">
         <h1>Follow what you love into another medium.</h1>
         <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
-        <button type="button" className="discover-outline-action discover-featured-cta" onClick={() => onFeaturedConnectionChange(true)}>
+        <button type="button" className="discover-outline-action discover-featured-cta" onClick={() => { setReviewedIndex(showFeature && !selected ? featureIndex : 0); onFeaturedConnectionChange(true); }}>
           <BookOpen size={16} aria-hidden="true" /> Try a connection
-        </button>
-        <button type="button" className="discover-outline-action discover-refresh" onClick={() => void refreshDiscover()} disabled={refreshing}>
-          <RefreshCw size={16} aria-hidden="true" /> {refreshing ? "Finding a film…" : "Refresh Discover"}
         </button>
       </header>
       <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
+      <div className="discover-feature-nav" aria-label="Featured connections">
+        <span aria-live="polite">{selected ? "Catalog highlight" : `Featured connection ${featureIndex + 1} of ${reviewedConnections.length}`}</span>
+        <button type="button" className="discover-outline-action" aria-label="Previous featured connection" onClick={() => moveFeature(-1)}><ArrowLeft size={16} aria-hidden="true" /></button>
+        <button type="button" className="discover-outline-action" aria-label="Next featured connection" onClick={() => moveFeature(1)}><ArrowRight size={16} aria-hidden="true" /></button>
+      </div>
       <LazyMotion features={domAnimation}>
         <m.div
+          key={selected?.id ?? feature.id}
           className="discover-workspace"
+          data-feature={showFeature ? heroConnection.id : undefined}
           id="discover-workspace"
           data-media={item.category}
           initial={reduceMotion ? false : { opacity: 0, y: 7 }}
@@ -188,7 +175,6 @@ export default function DiscoverDashboard({
             <div className="discover-title-info">
               <h2 id="discover-title" tabIndex={-1}>{item.title}</h2>
               <p className="discover-metadata">{[mediaLabels[item.category], isFeaturedFilm ? "2016" : null, item.genre].filter(Boolean).join(" · ")}</p>
-              {refreshResult?.id === item.id && <p className="discover-metadata" role="status">{refreshResult.reason}</p>}
               <p className="discover-credit">{item.creator}</p>
               <p className="discover-description">{isFeaturedFilm
                 ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."
@@ -213,27 +199,29 @@ export default function DiscoverDashboard({
               <h2 id="discover-connections-heading"><Link2 size={17} aria-hidden="true" /> Connected items</h2>
               <button type="button" className="discover-text-action" onClick={() => onExplore(item)}>View all <ArrowRight size={14} aria-hidden="true" /></button>
             </div>
-            {isFeaturedFilm && (
-              <Dialog.Root open={featuredConnectionOpen} onOpenChange={(open) => { setReviewedIndex(0); onFeaturedConnectionChange(open); }}>
-                <Dialog.Trigger asChild>
-                  <button type="button" className="discover-relationship discover-relationship-featured" data-media="Books">
-                    <Artwork src={storyCover} title="Stories of Your Life and Others" className="discover-book-cover" />
+            <Dialog.Root open={featuredConnectionOpen} onOpenChange={(open) => {
+              if (open) setReviewedIndex(selected ? 0 : featureIndex);
+              onFeaturedConnectionChange(open);
+            }}>
+              {showFeature && <Dialog.Trigger asChild>
+                  <button type="button" className="discover-relationship discover-relationship-featured" data-media={heroConnection.targetCategory}>
+                    <Artwork src={heroConnection.artwork} title={heroConnection.target} className="discover-book-cover" />
                     <span className="discover-relationship-copy">
-                      <span className="discover-relationship-type"><Check size={13} aria-hidden="true" /> Verified adaptation</span>
-                      <strong>Stories of Your Life and Others</strong>
-                      <small>Book · Ted Chiang</small>
-                      <span>The collection includes “Story of Your Life,” the short story that Arrival adapts.</span>
+                      <span className="discover-relationship-type"><Check size={13} aria-hidden="true" /> {heroConnection.label}</span>
+                      <strong>{heroConnection.target}</strong>
+                      <small>{heroConnection.credit}</small>
+                      <span>{heroConnection.evidence}</span>
                     </span>
                     <ArrowRight className="discover-relationship-arrow" size={17} aria-hidden="true" />
                   </button>
-                </Dialog.Trigger>
+                </Dialog.Trigger>}
                 <Dialog.Portal>
                   <Dialog.Overlay className="discover-proof-overlay" />
                   <Dialog.Content className="discover-proof" onCloseAutoFocus={(event) => {
                     event.preventDefault();
                     document.querySelector<HTMLElement>(".discover-featured-cta")?.focus({ preventScroll: true });
                   }}>
-                    <Dialog.Close className="discover-proof-close" aria-label="Close adaptation details"><X size={20} aria-hidden="true" /></Dialog.Close>
+                    <Dialog.Close className="discover-proof-close" aria-label="Close connection details"><X size={20} aria-hidden="true" /></Dialog.Close>
                     <Dialog.Title>{reviewed.title}</Dialog.Title>
                     <Dialog.Description>{reviewed.evidence}</Dialog.Description>
                     <a className="discover-outline-action" href={reviewed.href} target="_blank" rel="noreferrer">
@@ -249,8 +237,7 @@ export default function DiscoverDashboard({
                     </div>
                   </Dialog.Content>
                 </Dialog.Portal>
-              </Dialog.Root>
-            )}
+            </Dialog.Root>
             {visibleLinks.map(({ item: related, label }) => (
               <button type="button" className="discover-relationship" data-media={related.category} key={related.id} onClick={() => onSelect(related)}>
                 <Artwork src={related.image} title={related.title} className="discover-book-cover" />
@@ -261,7 +248,7 @@ export default function DiscoverDashboard({
                 <ArrowRight className="discover-relationship-arrow" size={16} aria-hidden="true" />
               </button>
             ))}
-            {!isFeaturedFilm && !visibleLinks.length && <p className="discover-no-links">
+            {!showFeature && !visibleLinks.length && <p className="discover-no-links">
               {connectionPage?.id !== catalogId ? "Looking for catalog links…" : "Open the connection explorer to see related genres, creators, and themes."}
             </p>}
           </aside>

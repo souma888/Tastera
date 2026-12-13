@@ -1,3 +1,4 @@
+import { sharedCatalogGenres } from "./data/connectionEvidence";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Home, Map as MapIcon, BookMarked, LayoutGrid, Users, CircleUser,
@@ -638,7 +639,7 @@ function App() {
     const query = search.trim().toLowerCase();
     const source = activePage === "Library" ? savedItems : catalog;
 
-    return source.filter((item) => {
+    const matching = source.filter((item) => {
       const matchesCategory =
         category === "All" || item.category === category;
       const matchesGenre = genreFilter === "All genres" || item.genre === genreFilter;
@@ -655,7 +656,20 @@ function App() {
 
       return matchesCategory && matchesGenre && matchesLanguage && matchesPrompt && matchesSearch;
     });
-  }, [activePage, activeDiscoveryPrompt, catalog, category, genreFilter, languageFilter, savedItems, search, searchMode]);
+    if (activePage !== "Discover" || query) return matching;
+
+    const reference = dashboardItem ?? mediaItems.find((item) => item.id === "arrival");
+    if (!reference) return matching;
+    return matching
+      .map((item) => ({
+        item,
+        connectedMovie: item.category === "Movies" && item.title !== reference.title &&
+          sharedCatalogGenres(reference, item).length > 0,
+      }))
+      .sort((left, right) => Number(right.connectedMovie) - Number(left.connectedMovie) ||
+        (right.connectedMovie ? (right.item.popularity_score ?? 0) - (left.item.popularity_score ?? 0) : 0))
+      .map(({ item }) => item);
+  }, [activePage, activeDiscoveryPrompt, catalog, category, dashboardItem, genreFilter, languageFilter, savedItems, search, searchMode]);
 
   const tasteSetupComplete = tastePreferences.favoriteIds.length + tastePreferences.favoriteArtists.length + tastePreferences.genres.length + tastePreferences.moods.length > 0;
   const showTasteSetup = isTasteSetupOpen ||
@@ -918,8 +932,9 @@ function App() {
     setPageNumber(1);
   }
 
-  function selectDashboardItem(item: Media) {
+  function selectDashboardItem(item: Media | null) {
     setDashboardItem(item);
+    if (!item) return;
     requestAnimationFrame(() => {
       document.getElementById("discover-workspace")?.scrollIntoView({ block: "nearest" });
       document.getElementById("discover-title")?.focus({ preventScroll: true });
@@ -1862,6 +1877,17 @@ function App() {
                       .toString()
                       .padStart(2, "0")} ITEMS
                   </span>
+                  {activePage === "Discover" && !search.trim() && totalPages > 1 && !catalogError && (
+                    <button
+                      type="button"
+                      className="refresh-button"
+                      disabled={isCatalogLoading}
+                      onClick={() => setPageNumber((page) => page >= totalPages ? 1 : page + 1)}
+                    >
+                      <span aria-hidden="true">↻</span>
+                      {isCatalogLoading ? "Loading…" : "Refresh picks"}
+                    </button>
+                  )}
                 </div>
               </div>
 

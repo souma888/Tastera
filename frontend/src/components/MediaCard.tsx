@@ -66,7 +66,7 @@ export default function MediaCard({
       ? "Genre not provided"
       : item.genre;
 
-  const sharedGenre = connectionReference && connectionReference.id !== item.id && connectionReference.category !== item.category
+  const sharedGenre = connectionReference && connectionReference.id !== item.id && connectionReference.title.toLowerCase() !== item.title.toLowerCase()
     ? sharedCatalogGenres(connectionReference, item)[0]
     : undefined;
   const reason = recommendationReason || (sharedGenre

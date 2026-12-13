@@ -23,6 +23,11 @@ test("the mobile launch connection works without the API", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/v1/**", (route) => route.abort());
   await page.goto("/");
+  await page.getByRole("button", { name: "Next featured connection" }).click();
+  await expect(page.locator("#discover-title")).toHaveText("Dune");
+  await expect(page.getByRole("button", { name: /Verified adaptation Dune/ })).toBeVisible();
+  await page.getByRole("button", { name: "Previous featured connection" }).click();
+  await expect(page.locator("#discover-title")).toHaveText("Arrival");
   await page.getByRole("button", { name: "Try a connection" }).click();
   await expect(page.getByRole("dialog")).toContainText("Ted Chiang");
   await expect(page).toHaveURL(/#arrival-adaptation$/);
