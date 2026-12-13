@@ -23,8 +23,8 @@ export interface AuthResponse {
   account: Account;
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+async function request<T>(path: string, options: RequestInit = {}, baseUrl = apiBaseUrl): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, {
     ...options,
     cache: "no-store",
     headers: {
@@ -52,18 +52,24 @@ function authorized(token: string, method = "GET"): RequestInit {
   };
 }
 
+// Send these rate-limited requests through Render's public ingress directly
+// so it sees the browser's address instead of the Vercel rewrite's address.
+const credentialApiBaseUrl = import.meta.env.PROD && window.location.hostname === "soumadip-tastera.vercel.app"
+  ? "https://tastera.onrender.com/api/v1"
+  : apiBaseUrl;
+
 export function registerAccount(email: string, password: string) {
   return request<AuthResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify({ email, password }),
-  });
+  }, credentialApiBaseUrl);
 }
 
 export function signIn(email: string, password: string) {
   return request<AuthResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
-  });
+  }, credentialApiBaseUrl);
 }
 
 export function getCurrentAccount(token: string) {

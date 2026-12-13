@@ -1,6 +1,7 @@
 """Account registration and login endpoints."""
 
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 from typing import Annotated
 
@@ -25,6 +26,7 @@ from app.schemas.accounts import Account, AuthResponse, Credentials
 from app.services.catalog import to_schema
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["accounts"])
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -47,13 +49,13 @@ def register(
 ) -> AuthResponse:
     ensure_auth_configured()
     email = str(credentials.email).strip().lower()
-    if session.scalar(select(AccountRecord).where(AccountRecord.email == email)):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists. Sign in instead.",
-        )
-
     try:
+        if session.scalar(select(AccountRecord).where(AccountRecord.email == email)):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists. Sign in instead.",
+            )
+
         account = AccountRecord(
             id=str(uuid4()), email=email, password_hash=hash_password(credentials.password)
         )
@@ -71,10 +73,11 @@ def register(
     except HTTPException:
         raise
     except Exception as exc:
+        logger.error("Registration failed: %s", type(exc).__name__)
         session.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Registration error: {type(exc).__name__}: {str(exc)}",
+            detail="Registration is temporarily unavailable.",
         ) from exc
 
 
@@ -100,9 +103,10 @@ def login(
     except HTTPException:
         raise
     except Exception as exc:
+        logger.error("Login failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Login error: {type(exc).__name__}: {str(exc)}",
+            detail="Sign-in is temporarily unavailable.",
         ) from exc
 
 

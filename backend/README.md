@@ -336,3 +336,16 @@ minimum cohort is unavailable.
 `GET /health` confirms that the HTTP process is running. `GET /ready` returns HTTP 200 only when the database is reachable and the Alembic revision matches the application head. Configure the host’s readiness check to call `/ready`.
 
 When `TASTERA_DATABASE_URL` is set, startup runs Alembic before serving and fails if migration fails. Local development with the default SQLite URL uses the explicit migration and seed commands above.
+
+## Production authentication rate limits
+
+The public frontend sends registration and sign-in directly to the public Render
+API. Keep the production frontend origin in `TASTERA_CORS_ORIGINS`. The free
+`tastera.onrender.com` service keys those limits on the client IP set by Render's
+Cloudflare ingress. Local runs use the server's request client address.
+
+The public edge assumption applies to the current free service, which cannot
+receive private network traffic. Revisit the proxy trust configuration before
+enabling private ingress. The limiter uses in-process memory by default. Set
+`TASTERA_RATE_LIMIT_STORAGE_URI` to a shared store before running multiple
+workers or instances.
