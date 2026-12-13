@@ -274,25 +274,6 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
                 )}
               </div>
             </div>
-            <div className="connection-pathways">
-            <div className="connection-results-heading"><h3>Catalog connections</h3><span>{pathways.length} links</span></div>
-            {isLoading && <p className="connection-loading">Checking the catalog for shared creators and genres…</p>}
-            <div className="connection-results-grid">
-              {pathways.map(({ item: entry, evidence }) => <article className="connection-result-card" data-media={entry.category} key={entry.id}>
-                <button type="button" className="connection-result" onClick={() => { setCreatorPage(null); setActiveItem(entry); }}>
-                  {entry.image ? <img src={entry.image} alt="" loading="lazy" /> : <span className="connection-result-placeholder">{entry.category}</span>}
-                  <span><small>{entry.category} · {entry.genre}</small><strong>{entry.title}</strong><em>{entry.creator}</em></span>
-                </button>
-                <ul>{evidence.slice(0, 3).map((link) => <li key={`${entry.id}-${link.label}-${link.detail}`}><b>{link.label}</b><span>{link.detail}</span></li>)}</ul>
-                <div className="connection-ai-explanation">
-                  {authToken ? <button type="button" onClick={() => void requestExplanation(entry.id)} disabled={explanationBusy.includes(entry.id)}>{explanationBusy.includes(entry.id) ? "Writing…" : explanations[entry.id] ? "Refresh explanation" : "Explain with AI"}</button>
-                    : <button type="button" onClick={onRequireSignIn}>Sign in for an AI explanation</button>}
-                  {explanations[entry.id] && <div className="connection-ai-result"><span className="eyebrow">{explanations[entry.id].generated ? "AI WORDING · EVIDENCE BELOW IS THE SOURCE OF TRUTH" : "GROUNDED EXPLANATION · AI PROVIDER UNAVAILABLE"}</span><p>{explanations[entry.id].explanation}</p><small>Evidence: {explanations[entry.id].evidence.map((fact) => `${fact.label}: ${fact.value}`).join(" · ") || "No structured relationship evidence was found."}</small></div>}
-                  {explanationErrors[entry.id] && <small className="connection-ai-error" role="alert">{explanationErrors[entry.id]}</small>}
-                </div>
-              </article>)}
-            </div>
-            </div>
             <div className="connection-semantic-section">
               <div className="connection-results-heading"><div><span className="eyebrow">MODEL-INFERRED SIMILARITY</span><h3>Related by meaning</h3></div><span>{crossMediaSemanticResults.length} matches</span></div>
               <p className="connection-semantic-note">These matches come from Sentence Transformer embeddings of catalog metadata. They suggest semantic similarity; they are not verified factual links or predictions of personal preference.</p>
@@ -312,6 +293,25 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
                 </article>)}
               </div>
               {!semanticLoading && !semanticError && !crossMediaSemanticResults.length && <p className="connection-empty">No cross-media semantic matches were found for this item.</p>}
+            </div>
+            <div className="connection-pathways">
+            <div className="connection-results-heading"><h3>Catalog connections</h3><span>{pathways.length} links</span></div>
+            {isLoading && <p className="connection-loading">Checking the catalog for shared creators and genres…</p>}
+            <div className="connection-results-grid">
+              {pathways.map(({ item: entry, evidence }) => <article className="connection-result-card" data-media={entry.category} key={entry.id}>
+                <button type="button" className="connection-result" onClick={() => { setCreatorPage(null); setActiveItem(entry); }}>
+                  {entry.image ? <img src={entry.image} alt="" loading="lazy" /> : <span className="connection-result-placeholder">{entry.category}</span>}
+                  <span><small>{entry.category} · {entry.genre}</small><strong>{entry.title}</strong><em>{entry.creator}</em></span>
+                </button>
+                <ul>{evidence.slice(0, 3).map((link) => <li key={`${entry.id}-${link.label}-${link.detail}`}><b>{link.label}</b><span>{link.detail}</span></li>)}</ul>
+                <div className="connection-ai-explanation">
+                  {authToken ? <button type="button" onClick={() => void requestExplanation(entry.id)} disabled={explanationBusy.includes(entry.id)}>{explanationBusy.includes(entry.id) ? "Writing…" : explanations[entry.id] ? "Refresh explanation" : "Explain with AI"}</button>
+                    : <button type="button" onClick={onRequireSignIn}>Sign in for an AI explanation</button>}
+                  {explanations[entry.id] && <div className="connection-ai-result"><span className="eyebrow">{explanations[entry.id].generated ? "AI WORDING · EVIDENCE BELOW IS THE SOURCE OF TRUTH" : "GROUNDED EXPLANATION · AI PROVIDER UNAVAILABLE"}</span><p>{explanations[entry.id].explanation}</p><small>Evidence: {explanations[entry.id].evidence.map((fact) => `${fact.label}: ${fact.value}`).join(" · ") || "No structured relationship evidence was found."}</small></div>}
+                  {explanationErrors[entry.id] && <small className="connection-ai-error" role="alert">{explanationErrors[entry.id]}</small>}
+                </div>
+              </article>)}
+            </div>
             </div>
             {!isLoading && !pathways.length && <p className="connection-empty">No matching creator, genre, or reviewed editorial theme is available in the current catalog. The explorer does not invent setting or influence links when that metadata is missing.</p>}
             <p className="connection-evidence-note">Catalog genres and creator credits are metadata evidence. Editorial-theme links are interpretive, and are shown only when both Tastera notes use the same theme word. Your saves and feedback are labeled separately.</p>
