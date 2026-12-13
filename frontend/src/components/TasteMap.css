@@ -124,9 +124,8 @@
 .taste-world {
   position: absolute;
   z-index: 0;
-  inset: 0;
-  transform-origin: center;
-  will-change: transform;
+  width: calc(100% * var(--map-zoom));
+  height: calc(100% * var(--map-zoom));
 }
 
 .map-controls {
@@ -228,26 +227,26 @@
   position: absolute;
   z-index: 1;
   display: flex;
-  width: var(--node-size);
-  height: var(--node-size);
+  --node-diameter: calc(var(--node-size) * var(--map-zoom));
+  width: var(--node-diameter);
+  height: var(--node-diameter);
+  margin: calc(var(--node-diameter) / -2) 0 0 calc(var(--node-diameter) / -2);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px;
-  transform: translate(-50%, -50%);
+  gap: calc(6px * var(--map-zoom));
+  padding: calc(7px * var(--map-zoom));
   border: 1px solid #ffffff22;
   border-radius: 50%;
   background: #191620eF;
   color: var(--text-primary);
   cursor: pointer;
   transition: opacity 180ms ease, border-color 180ms ease,
-    box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
+    box-shadow 180ms ease, background 180ms ease;
 }
 
 .taste-node:hover {
   z-index: 3;
-  transform: translate(-50%, -50%) scale(1.07);
   border-color: var(--taste-purple);
   box-shadow: 0 0 28px #b49aff28;
 }
@@ -265,8 +264,8 @@
 }
 
 .taste-node-dot {
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--map-zoom));
+  height: calc(8px * var(--map-zoom));
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--taste-purple);
@@ -306,14 +305,14 @@
 }
 
 .node-you .taste-node-dot {
-  width: 12px;
-  height: 12px;
+  width: calc(12px * var(--map-zoom));
+  height: calc(12px * var(--map-zoom));
 }
 
 .taste-node-label {
   max-width: 100%;
   color: var(--text-primary);
-  font-size: 10px;
+  font-size: clamp(8px, calc(11px * var(--map-zoom)), 20px);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -322,12 +321,12 @@
 
 .node-you .taste-node-label {
   color: var(--taste-purple);
-  font-size: 9px;
+  font-size: clamp(8px, calc(10px * var(--map-zoom)), 18px);
   letter-spacing: 0.8px;
 }
 
 .node-theme .taste-node-label {
-  font-size: 9px;
+  font-size: clamp(8px, calc(10px * var(--map-zoom)), 18px);
 }
 
 .constellation-legend {
@@ -545,12 +544,12 @@
   }
 
   .taste-node {
-    padding: 5px;
-    gap: 4px;
+    padding: calc(5px * var(--map-zoom));
+    gap: calc(4px * var(--map-zoom));
   }
 
-  .taste-node-label {
-    font-size: 8px;
+  .taste-node .taste-node-label {
+    font-size: clamp(8px, calc(9px * var(--map-zoom)), 16px);
   }
 
   .constellation-label {

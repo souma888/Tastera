@@ -266,7 +266,11 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
           </div>
           <div
             className="taste-world"
-            style={{ transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})` }}
+            style={{
+              "--map-zoom": viewport.zoom,
+              left: `calc(${(1 - viewport.zoom) * 50}% + ${viewport.x}px)`,
+              top: `calc(${(1 - viewport.zoom) * 50}% + ${viewport.y}px)`,
+            } as CSSProperties}
           >
             <svg className="taste-connections" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {graph.links.map((link) => {
