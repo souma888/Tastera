@@ -1,6 +1,6 @@
 """Catalog route handlers."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
@@ -81,12 +81,14 @@ def get_media_catalog(
     category: MediaCategory | None = None,
     q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     language: Annotated[str | None, Query(min_length=2, max_length=40)] = None,
+    genre: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
+    order: Literal["popularity", "mixed"] = "popularity",
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=150)] = 20,
 ) -> MediaPage:
     """List catalog media with optional category and text filtering."""
 
-    return list_media(session, category=category, query=q, language=language, page=page, limit=limit)
+    return list_media(session, category=category, query=q, language=language, page=page, limit=limit, genre=genre, mixed=order == "mixed")
 
 
 @router.get("/filters", response_model=MediaFilters)

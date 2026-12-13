@@ -106,3 +106,19 @@ def test_get_missing_media_returns_not_found(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Media item not found."}
+
+def test_genre_is_applied_before_pagination(client: TestClient) -> None:
+    # Both fixture records have the same genre. An exact match must count
+    # both records before paging, while a partial label must match neither.
+    page = client.get("/api/v1/media", params={"genre": "science fiction", "limit": 1}).json()
+    assert page["total"] == 2
+    assert page["total_pages"] == 2
+    partial = client.get("/api/v1/media", params={"genre": "science"}).json()
+    assert partial["total"] == 0
+
+
+def test_mixed_order_preserves_category_diversity_across_pages(client: TestClient) -> None:
+    first = client.get("/api/v1/media", params={"order": "mixed", "limit": 1}).json()
+    second = client.get("/api/v1/media", params={"order": "mixed", "limit": 1, "page": 2}).json()
+    assert first["items"][0]["id"] == "dune-book"
+    assert second["items"][0]["id"] == "arrival"

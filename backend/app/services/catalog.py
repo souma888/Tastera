@@ -41,6 +41,8 @@ def list_media(
     language: str | None,
     page: int,
     limit: int,
+    genre: str | None = None,
+    mixed: bool = False,
 ) -> MediaPage:
     """Return a deterministic filtered page from the catalog database."""
 
@@ -57,6 +59,9 @@ def list_media(
     if language:
         statement = statement.where(func.lower(MediaItemRecord.language) == language.strip().lower())
 
+    if genre:
+        statement = statement.where(func.lower(MediaItemRecord.primary_genre) == genre.strip().lower())
+
     if query:
         pattern = f"%{query.strip()}%"
         statement = statement.where(
@@ -71,7 +76,35 @@ def list_media(
         )
 
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+    popularity_order = (
+        MediaItemRecord.popularity_score.desc(),
+        MediaItemRecord.created_at.asc(),
+        MediaItemRecord.title,
+        MediaItemRecord.id,
+    )
     start = (page - 1) * limit
+    if mixed and category is None:
+        # Provider popularity scores are only comparable within a media type.
+        # Take the strongest item from each category before taking its runner-up.
+        category_rank = func.row_number().over(
+            partition_by=MediaItemRecord.category,
+            order_by=popularity_order,
+        )
+        statement = statement.order_by(category_rank, MediaItemRecord.category)
+    else:
+        statement = statement.order_by(*_standard_order(session, statement, category))
+    records = session.scalars(statement.offset(start).limit(limit)).all()
+
+    return MediaPage(
+        items=[to_schema(record) for record in records],
+        page=page,
+        limit=limit,
+        total=total,
+        total_pages=ceil(total / limit) if total else 0,
+    )
+
+
+def _standard_order(session: Session, statement: Select[tuple[MediaItemRecord]], category: MediaCategory | None):
     top_movie_ids: list[str] = []
     if category is None:
         top_movie_ids = session.scalars(
@@ -101,19 +134,7 @@ def list_media(
             MediaItemRecord.title,
             MediaItemRecord.id,
         ])
-    records = session.scalars(
-        statement.order_by(*order_by)
-        .offset(start)
-        .limit(limit)
-    ).all()
-
-    return MediaPage(
-        items=[to_schema(record) for record in records],
-        page=page,
-        limit=limit,
-        total=total,
-        total_pages=ceil(total / limit) if total else 0,
-    )
+    return order_by
 
 
 def get_media_filters(session: Session, *, category: MediaCategory | None) -> MediaFilters:
