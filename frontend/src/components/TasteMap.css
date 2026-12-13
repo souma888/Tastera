@@ -218,7 +218,7 @@
   justify-content: center;
   gap: calc(6px * var(--map-zoom));
   padding: calc(7px * var(--map-zoom));
-  border: 1px solid #ffffff22;
+  border: 1px solid color-mix(in srgb, var(--node-accent, var(--taste-purple)) 45%, transparent);
   border-radius: 50%;
   background: #191620eF;
   color: var(--text-primary);
@@ -229,15 +229,14 @@
 
 .taste-node:hover {
   z-index: 3;
-  border-color: var(--taste-purple);
-  box-shadow: 0 0 28px #b49aff28;
+  border-color: var(--node-accent, var(--taste-purple));
+  box-shadow: 0 0 28px color-mix(in srgb, var(--node-accent, var(--taste-purple)) 20%, transparent);
 }
 
 .taste-node.is-selected {
   z-index: 4;
-  border-color: var(--taste-purple);
-  background: #292039;
-  box-shadow: 0 0 0 5px #b49aff12, 0 0 36px #b49aff32;
+  border-color: var(--node-accent, var(--taste-purple));
+  background: color-mix(in srgb, var(--node-accent, var(--taste-purple)) 14%, var(--taste-panel));
 }
 
 .taste-node.is-filtered-out {
@@ -250,36 +249,18 @@
   height: calc(8px * var(--map-zoom));
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--taste-purple);
-  box-shadow: 0 0 12px currentColor;
+  color: var(--node-accent, var(--taste-purple));
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
 }
 
-.node-movie .taste-node-dot,
-.detail-movie {
-  color: var(--taste-cyan);
-  background-color: #15323a;
-}
-.node-tv .taste-node-dot,.detail-tv { color:var(--media-tv); background-color:#182d43; }
-
-.node-book .taste-node-dot,
-.detail-book {
-  color: var(--media-book);
-  background-color: #362a1b;
-}
-
-.node-music .taste-node-dot,
-.detail-music {
-  color: var(--media-music);
-  background-color: #321e30;
-}
-.node-game .taste-node-dot,.detail-game { color:var(--media-game); background-color:#1d3527; }
-.node-podcast .taste-node-dot,.detail-podcast { color:var(--media-podcast); background-color:#3b2a1d; }
-
-.node-theme .taste-node-dot,
-.detail-theme {
-  color: var(--lavender-hover);
-  background-color: #2c203e;
-}
+.taste-page [data-kind="movie"] { --node-accent: var(--taste-cyan); }
+.taste-page [data-kind="tv"] { --node-accent: var(--media-tv); }
+.taste-page [data-kind="book"] { --node-accent: var(--media-book); }
+.taste-page [data-kind="music"] { --node-accent: var(--media-music); }
+.taste-page [data-kind="game"] { --node-accent: var(--media-game); }
+.taste-page [data-kind="podcast"] { --node-accent: var(--media-podcast); }
+.taste-page [data-kind="theme"] { --node-accent: var(--lavender-hover); }
 
 .node-you {
   border: 1px solid var(--taste-purple);
@@ -338,10 +319,7 @@
   border-radius: 50%;
 }
 
-.legend-movie { background: var(--taste-cyan); }
-.legend-book { background: var(--media-book); }
-.legend-music { background: var(--media-music); }
-.legend-theme { background: var(--lavender-hover); }
+.constellation-legend i { background: var(--node-accent, var(--taste-purple)); }
 
 .taste-detail {
   display: grid;
@@ -371,15 +349,11 @@
   place-items: center;
   border: 1px solid #ffffff15;
   border-radius: 18px;
-  color: var(--taste-purple);
-  background: #292039;
-  font-size: 24px;
+  color: var(--node-accent, var(--taste-purple));
+  background: color-mix(in srgb, currentColor 14%, var(--taste-panel));
 }
 
-.detail-you {
-  color: var(--taste-purple);
-  background: #292039;
-}
+.taste-detail-summary > .detail-kind { color: var(--node-accent, var(--taste-purple)); }
 
 .detail-kind {
   color: var(--taste-cyan);
@@ -513,6 +487,7 @@
     align-content: start;
     contain: size;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     padding: 16px;
   }
 

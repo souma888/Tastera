@@ -1,5 +1,6 @@
-import type { CSSProperties, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
-import { useMemo, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { BookOpen, Clapperboard, Gamepad2, Headphones, Music2, Tags, Tv, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Media } from "../types/media";
 import "./TasteMap.css";
 
@@ -37,6 +38,17 @@ const filterOptions: { label: string; value: Filter }[] = [
   { label: "Podcasts", value: "podcast" },
   { label: "Shared genres", value: "theme" },
 ];
+
+const nodeIcons = {
+  you: UserRound,
+  movie: Clapperboard,
+  tv: Tv,
+  book: BookOpen,
+  music: Music2,
+  game: Gamepad2,
+  podcast: Headphones,
+  theme: Tags,
+};
 
 function nodeKind(category: Media["category"]): NodeKind {
   return category === "Movies" ? "movie" : category === "TV" ? "tv" : category === "Books" ? "book" : category === "Games" ? "game" : category === "Podcasts" ? "podcast" : "music";
@@ -133,9 +145,12 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
   const [filter, setFilter] = useState<Filter>("all");
   const [viewport, setViewport] = useState({ x: 0, y: 0, zoom: 1 });
   const [isPanning, setIsPanning] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
   const graph = useMemo(() => makeGraph(savedItems, feedbackItems), [savedItems, feedbackItems]);
   const selected = graph.nodes.find((node) => node.id === selectedId) ?? graph.nodes[0];
+  const SelectedIcon = nodeIcons[selected.kind];
+  const legendItems = filterOptions.filter(({ value }) => value !== "all" && graph.nodes.some(({ kind }) => kind === value));
   const categoryNodeIds = new Set(graph.nodes.filter((node) => node.kind === filter).map((node) => node.id));
   const relatedThemeIds = new Set(graph.links.flatMap((link) => {
     if (categoryNodeIds.has(link.from)) return [link.to];
@@ -199,13 +214,22 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
     setIsPanning(false);
   }
 
-  function zoomMap(event: ReactWheelEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setViewport((current) => ({
-      ...current,
-      zoom: Math.max(0.65, Math.min(1.8, current.zoom + (event.deltaY < 0 ? 0.1 : -0.1))),
-    }));
-  }
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    function zoomMap(event: WheelEvent) {
+      event.preventDefault();
+      if (!event.deltaY) return;
+      setViewport((current) => ({
+        ...current,
+        zoom: Math.max(0.65, Math.min(1.8, current.zoom + (event.deltaY < 0 ? 0.1 : -0.1))),
+      }));
+    }
+
+    canvas.addEventListener("wheel", zoomMap, { passive: false });
+    return () => canvas.removeEventListener("wheel", zoomMap);
+  }, []);
 
   return (
     <section className="taste-page">
@@ -231,6 +255,7 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
 
       <div className="taste-layout">
         <div
+          ref={canvasRef}
           className={`taste-canvas ${isPanning ? "is-panning" : ""}`}
           role="region"
           tabIndex={0}
@@ -251,7 +276,6 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
           onPointerMove={movePan}
           onPointerUp={endPan}
           onPointerCancel={endPan}
-          onWheel={zoomMap}
           aria-label="Interactive taste map. Drag to pan and scroll to zoom."
         >
           <div className="constellation-label"><span className="constellation-dot" />YOUR SAVED TASTE GRAPH</div>
@@ -289,6 +313,7 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
               return (
                 <button
                   key={node.id}
+                  data-kind={node.kind}
                   type="button"
                   className={["taste-node", `node-${node.kind}`, selectedId === node.id ? "is-selected" : "", !isVisible ? "is-filtered-out" : ""].join(" ")}
                   style={{ left: `${node.x}%`, top: `${node.y}%`, "--node-size": `${node.size}px` } as CSSProperties}
@@ -306,20 +331,17 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
             })}
           </div>
           <p className="map-interaction-hint" id="taste-map-keyboard-hint">Drag or use arrow keys to pan · Scroll or use + / − to zoom · Home resets · Hover or focus a node to trace its links</p>
-          <div className="constellation-legend">
-            <span><i className="legend-movie" /> Movies</span>
-            <span><i className="legend-book" /> Books</span>
-            <span><i className="legend-music" /> Music</span>
-            <span><i className="legend-theme" /> Genres</span>
+          <div className="constellation-legend" aria-label="Node colors">
+            {legendItems.map(({ label, value }) => (
+              <span key={value} data-kind={value}><i aria-hidden="true" />{value === "theme" ? "Genres" : label}</span>
+            ))}
           </div>
         </div>
 
         <aside className="taste-detail" aria-labelledby="taste-detail-title">
-          <div className="taste-detail-summary">
+          <div className="taste-detail-summary" data-kind={selected.kind}>
             <span className="eyebrow">SELECTED CONNECTION</span>
-            <div className={`detail-symbol detail-${selected.kind}`}>
-              {selected.kind === "movie" ? "▶" : selected.kind === "book" ? "▤" : selected.kind === "music" ? "♫" : selected.kind === "theme" ? "✳" : "✦"}
-            </div>
+            <div className="detail-symbol"><SelectedIcon size={23} strokeWidth={1.7} aria-hidden="true" /></div>
             <span className="detail-kind">{kindLabel[selected.kind]}</span>
             <h2 id="taste-detail-title">{selected.label}</h2>
             <p>{selected.description}</p>
