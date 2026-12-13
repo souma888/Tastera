@@ -449,16 +449,59 @@
   box-shadow: 0 0 12px var(--lavender-hover)80;
 }
 
-.taste-related-items { display: grid; width: 100%; gap: 8px; margin-top: 20px; }
+.taste-related-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 8px;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
 .taste-related-items > .detail-kind { color: var(--text-muted); font-size: 8px; }
 .taste-related-items h3 { margin: 0 0 2px; font: 600 14px/1.35 var(--font-heading); }
-.taste-related-item { display: grid; gap: 5px; padding: 7px; border: 1px solid #ffffff12; border-radius: 9px; background: #ffffff04; }
-.taste-related-open { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 0; border: 0; color: var(--text-primary); background: none; text-align: left; cursor: pointer; }
-.taste-related-open img,.taste-related-placeholder { display: grid; width: 36px; height: 46px; flex: 0 0 auto; place-items: center; border-radius: 5px; background: #292039; color: var(--taste-purple); object-fit: cover; font-size: 6px; }
-.taste-related-open > span:last-child { display: grid; min-width: 0; gap: 4px; }
-.taste-related-open b { overflow-wrap: anywhere; font-size: 9px; line-height: 1.35; }
-.taste-related-open small { color: var(--text-muted); font-size: 8px; line-height: 1.4; }
-.taste-related-creator { justify-self: start; padding: 0; color: var(--taste-purple); background: none; font-size: 8px; }
+.taste-related-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: #ffffff04;
+}
+.taste-related-open {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-primary);
+  background: none;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.taste-related-open img,.taste-related-placeholder { display: grid; width: 36px; height: 46px; place-items: center; border-radius: 5px; background: #292039; color: var(--taste-purple); object-fit: cover; font-size: 8px; }
+.taste-related-open > span:last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.taste-related-open b { font-size: 12px; line-height: 1.35; }
+.taste-related-open small { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+.taste-related-creator {
+  justify-self: start;
+  margin-left: 44px;
+  padding: 4px 0;
+  border: 0;
+  color: var(--taste-purple);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.taste-related-creator:hover { text-decoration: underline; }
+.taste-related-creator:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
 .taste-related-proof,.taste-related-empty { margin: 3px 0 0; color: var(--text-muted); font-size: 8px; line-height: 1.5; }
 .taste-related-browse { justify-self: start; margin-top: 4px; padding: 8px 10px; border: 1px solid #b49aff50; border-radius: 8px; background: #b49aff10; color: var(--taste-purple); font-size: 9px; }
 
@@ -563,34 +606,4 @@
   }
 }
 
-/* Text-style creator action: reset browser button chrome on all devices. */
-.taste-related-creator,
-.taste-related-creator:hover,
-.taste-related-creator:active,
-.taste-related-creator:focus,
-.taste-related-creator:focus-visible {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  outline: 2px solid var(--lavender) !important;
-  outline-offset: 3px !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  color: var(--taste-purple);
-  font: inherit;
-  font-size: 8px;
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
-}
-.taste-related-creator:hover,
-.taste-related-creator:focus-visible { text-decoration: underline; }
 .taste-canvas:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
