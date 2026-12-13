@@ -1,3 +1,5 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { Pencil, Star, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { SavedMedia, SavedMediaUpdate } from "../types/media";
 import ThemedSelect from "./ThemedSelect";
@@ -11,17 +13,40 @@ const statusLabels: Record<SavedMedia["category"], Record<SavedMedia["status"], 
   Podcasts: { planned: "Want to listen", in_progress: "Listening", finished: "Finished" },
 };
 
-export default function LibraryItemControls({
-  item,
-  onUpdate,
-  busy,
-  error,
-}: {
+type LibraryControlsProps = {
   item: SavedMedia;
   onUpdate: (update: SavedMediaUpdate) => void;
   busy: boolean;
   error?: string | null;
-}) {
+};
+
+export default function LibraryItemControls(props: LibraryControlsProps) {
+  const { item } = props;
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger className="library-card-summary" aria-label={`Edit Library entry for ${item.title}`}>
+        <span className="library-card-status">{statusLabels[item.category][item.status]}</span>
+        <span className="library-card-rating">
+          {item.rating ? <><Star size={14} fill="currentColor" aria-hidden="true" /> {item.rating}/5</> : "Unrated"}
+        </span>
+        <Pencil size={15} aria-hidden="true" />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="library-editor-overlay" />
+        <Dialog.Content className="library-editor">
+          <div className="library-editor-heading">
+            <Dialog.Title>{item.title}</Dialog.Title>
+            <Dialog.Close className="library-editor-close" aria-label="Close Library editor"><X size={20} aria-hidden="true" /></Dialog.Close>
+          </div>
+          <Dialog.Description>Update your status, rating, or private note.</Dialog.Description>
+          <LibraryItemEditor {...props} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function LibraryItemEditor({ item, onUpdate, busy, error }: LibraryControlsProps) {
   const [note, setNote] = useState(item.note ?? "");
   const [progress, setProgress] = useState(item.progress_percent ?? 0);
   const canTrackProgress = item.category !== "Movies" && item.status === "in_progress";
@@ -63,8 +88,8 @@ export default function LibraryItemControls({
               onClick={() => onUpdate({ rating: item.rating === rating ? null : rating })}
             >★</button>
           ))}
-          <small>{item.rating ? `${item.rating}/5` : "Not rated"}</small>
         </div>
+        <small>{item.rating ? `${item.rating}/5 · Select it again to clear` : "Unrated"}</small>
       </div>
 
       {canTrackProgress && (
@@ -95,7 +120,7 @@ export default function LibraryItemControls({
           placeholder="A thought to remember…"
           onChange={(event) => setNote(event.target.value)}
         />
-        <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save note"}</button>
+        <button type="submit" disabled={busy || note.trim() === (item.note ?? "")}>{busy ? "Saving…" : "Save note"}</button>
       </form>
       {error && <p className="library-control-error" role="alert">{error}</p>}
     </section>

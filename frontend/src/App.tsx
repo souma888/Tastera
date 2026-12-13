@@ -1981,7 +1981,7 @@ function App() {
                   Loading your discoveries…
                 </div>
               ) : visibleMedia.length > 0 ? (
-                <div className="media-grid">
+                <div className={activePage === "Library" ? "media-grid library-media-grid" : "media-grid"}>
                   {visibleMedia.map((item) => (
                     <MediaCard
                       key={item.id}

@@ -75,7 +75,7 @@ export default function MediaCard({
   const note = reason ? "" : editorialNote(item);
 
   return (
-    <article className="media-card" data-media={item.category}>
+    <article className={libraryItem ? "media-card library-media-card" : "media-card"} data-media={item.category}>
       <div className="poster-wrap" style={{ "--poster-hue": getPosterHue(item.id) } as CSSProperties}>
         <div className={`poster-fallback poster-${item.category.toLowerCase()}`} aria-hidden="true">
           <div className="poster-art-mark">{item.title.slice(0, 1)}</div>
@@ -138,7 +138,7 @@ export default function MediaCard({
       <p className="creator">
         {onOpenCreator ? <button type="button" className="creator-link" onClick={() => onOpenCreator(item.creator)}>{item.creator} · View creator</button> : item.creator}
       </p>
-      {(reason || note) && <p className="recommendation-reason">
+      {!libraryItem && (reason || note) && <p className="recommendation-reason">
         <span>{reason ? "WHY IT CONNECTS" : "CATALOG NOTE"}</span>
         {reason || note}
       </p>}
@@ -181,7 +181,6 @@ export default function MediaCard({
       )}
       {libraryItem && onUpdateLibraryItem && (
         <LibraryItemControls
-          key={`${libraryItem.id}-${libraryItem.status}-${libraryItem.rating ?? "none"}-${libraryItem.progress_percent ?? "none"}`}
           item={libraryItem}
           onUpdate={(update) => onUpdateLibraryItem(libraryItem.id, update)}
           busy={libraryUpdateBusy}

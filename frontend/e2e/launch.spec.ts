@@ -74,6 +74,13 @@ test("a signed-in save survives refresh and appears in the Library", async ({ pa
   await expect(page.getByRole("button", { name: "Saved to Library", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: /^Library/ }).click();
   await expect(page.locator("#discovery").getByRole("heading", { name: "Arrival", exact: true })).toBeVisible();
+  const entry = page.getByRole("button", { name: "Edit Library entry for Arrival" });
+  await entry.click();
+  const editor = page.getByRole("dialog", { name: "Arrival" });
+  await editor.getByRole("button", { name: "Rate Arrival 4 out of 5" }).click();
+  await expect(editor.getByRole("button", { name: "Clear Arrival 4 out of 5" })).toBeVisible();
+  await editor.getByRole("button", { name: "Close Library editor" }).click();
+  await expect(entry).toContainText("4/5");
 });
 
 test("a shared account collection can be revoked", async ({ page, context, browser }) => {
