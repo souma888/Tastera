@@ -28,11 +28,7 @@ npm ci
 npm run dev
 ```
 
-Vite prints its local address, usually `http://localhost:5173`. The API client defaults to `/api/v1`, which Vite proxies to `http://127.0.0.1:8000` during development. Set `TASTERA_DEV_API_ORIGIN` before starting Vite to use another upstream. In production, Vercel rewrites that same-origin path to the Render API; the production client intentionally ignores an absolute `VITE_API_BASE_URL` override to avoid bypassing the proxy. For a local FastAPI server on port 8000, create `frontend/.env.local`:
-
-```text
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-```
+Vite prints its local address, usually `http://localhost:5173`. The API client defaults to `/api/v1`, which Vite proxies to `http://127.0.0.1:8000` during development. Set `TASTERA_DEV_API_ORIGIN` before starting Vite to use another upstream. In production, Vercel rewrites that same-origin path to the Render API; the production client intentionally ignores an absolute `VITE_API_BASE_URL` override to avoid bypassing the proxy.
 
 Run the backend separately; setup and catalog import commands are in [the backend guide](../docs/backend.md).
 
