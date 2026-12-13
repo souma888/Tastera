@@ -1164,7 +1164,7 @@ function App() {
                   }
                 }}
                 onFocus={() => setIsSearchFocused(true)}
-                placeholder={searchMode === "semantic" ? "Describe a mood, theme, or idea…" : "Search titles, creators, or genres..."}
+                placeholder={searchMode === "semantic" ? "Search by mood or theme" : "Search the catalog"}
                 aria-label="Search media"
               />
               {search && (

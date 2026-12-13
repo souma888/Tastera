@@ -1958,6 +1958,7 @@
 
 .settings-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   max-width: 1050px;
   padding: 38px 0 56px;
@@ -3190,6 +3191,7 @@ button:active:not(:disabled),
   .search-wrap { min-width: 0; }
   .topbar .search-box { padding-inline: 7px; }
   .discovery-section { scroll-margin-top: 104px; }
+  .settings-strategy-row { flex-wrap: wrap; }
 }
 
 @media (max-width: 420px) {
