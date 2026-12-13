@@ -55,18 +55,3 @@ export default function Toast({ toasts, onDismiss }: ToastProps) {
     </div>
   );
 }
-
-/** Convenience hook — call addToast(message, kind) anywhere you have the setter */
-export function useToast() {
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const addToast = (message: string, kind: ToastKind = "info") => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, message, kind }]);
-  };
-  const dismissToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
-  return { toasts, addToast, dismissToast };
-}
-
-// useState is used inside the hook so we need this import at the top-level too.
-import { useState } from "react";
-

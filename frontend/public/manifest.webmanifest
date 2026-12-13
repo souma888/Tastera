@@ -1,10 +1,10 @@
 {
-  "name": "Tastera — Discover beyond the obvious",
+  "name": "Tastera — Cross-media discovery",
   "short_name": "Tastera",
   "description": "Discover movies, books, and music connected by your taste.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#100e14",
-  "theme_color": "#100e14",
+  "background_color": "#191b17",
+  "theme_color": "#191b17",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

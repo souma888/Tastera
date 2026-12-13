@@ -12,8 +12,8 @@ The canonical frontend URL is [soumadip-tastera.vercel.app](https://soumadip-tas
 
 ## What the app does
 
-- **Discover:** browse movies, TV, books, music, games, and podcasts; search titles, creators, and genres; filter by category or genre; select 50, 100, or 150 items per page; and page through popularity-ordered results.
-- **Follow connections:** open a catalog card or recommendation to see related cross-media items. Each link is labeled as a shared creator credit, exact normalized genre, shared word in Tastera editorial notes, or your own saved/feedback activity.
+- **Discover:** browse movies, TV, books, music, games, and podcasts; search titles, creators, and genres; filter by category or genre; select 50, 100, or 150 items per page; and page through results. The unfiltered catalog alternates media types, ordered by popularity within each type.
+- **Follow connections:** try the featured film adaptation on Discover, or open a catalog card or recommendation to see related cross-media items. Each link is labeled as a shared creator credit, exact normalized genre, shared word in Tastera editorial notes, or your own saved/feedback activity.
 - **Creator pages:** collect catalog records that use the same creator credit, such as an author, director, or recording artist.
 - **Taste Map:** trace saved items and recommendation feedback to their catalog genres. Select a genre to search matching catalog records; drag or use arrow keys to pan, scroll or use +/- to zoom, and inspect why nodes connect.
 - **Personalize:** choose starter titles, artists, genres, and moods; view For You recommendations; refresh the batch; tune the Movies/Books/Music mix; and send “More like this” or “Not for me” feedback.

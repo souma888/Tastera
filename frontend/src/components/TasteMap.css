@@ -1,9 +1,9 @@
 
 .taste-page {
-  --taste-purple: #b49aff;
+  --taste-purple: #c9eb83;
   --taste-cyan: #42d6e8;
-  --taste-panel: #15131b;
-  --taste-border: #30283d;
+  --taste-panel: #1e211b;
+  --taste-border: #34392c;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -90,7 +90,7 @@
 .taste-filters button.selected {
   border-color: var(--taste-purple);
   background: var(--taste-purple);
-  color: #17121f;
+  color: #1a1d14;
 }
 
 .taste-layout {
@@ -112,10 +112,10 @@
   border: 1px solid var(--taste-border);
   border-radius: 18px;
   background:
-    radial-gradient(ellipse at 48% 48%, #30223e60, transparent 47%),
+    radial-gradient(ellipse at 48% 48%, #32392760, transparent 47%),
     linear-gradient(#ffffff05 1px, transparent 1px),
     linear-gradient(90deg, #ffffff05 1px, transparent 1px),
-    #100e15;
+    #12140f;
   background-size: auto, 32px 32px, 32px 32px, auto;
 }
 
@@ -144,7 +144,7 @@
   padding: 0 9px;
   border: 1px solid #ffffff24;
   border-radius: 9px;
-  background: #17141dcc;
+  background: #191b16cc;
   color: var(--text-primary);
   cursor: pointer;
   font: inherit;
@@ -162,7 +162,7 @@
   bottom: 48px;
   max-width: 250px;
   margin: 0;
-  color: #c4b8d5;
+  color: #c9d0bd;
   font-size: 9px;
   line-height: 1.5;
   text-align: right;
@@ -174,7 +174,7 @@
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse at center, transparent 35%, #100e15b5 100%);
+  background: radial-gradient(ellipse at center, transparent 35%, #12140fb5 100%);
   content: "";
   pointer-events: none;
 }
@@ -210,7 +210,7 @@
 
 .taste-link {
   fill: none;
-  stroke: #6c5b8c55;
+  stroke: #78836455;
   stroke-width: 0.22;
   stroke-dasharray: 1.2 1.4;
   transition: stroke 180ms ease, stroke-width 180ms ease,
@@ -238,7 +238,7 @@
   transform: translate(-50%, -50%);
   border: 1px solid #ffffff22;
   border-radius: 50%;
-  background: #191620eF;
+  background: #1c1e18eF;
   color: var(--text-primary);
   cursor: pointer;
   transition: opacity 180ms ease, border-color 180ms ease,
@@ -249,14 +249,14 @@
   z-index: 3;
   transform: translate(-50%, -50%) scale(1.07);
   border-color: var(--taste-purple);
-  box-shadow: 0 0 28px #b49aff28;
+  box-shadow: 0 0 28px #c9eb8328;
 }
 
 .taste-node.is-selected {
   z-index: 4;
   border-color: var(--taste-purple);
-  background: #292039;
-  box-shadow: 0 0 0 5px #b49aff12, 0 0 36px #b49aff32;
+  background: #2f3425;
+  box-shadow: 0 0 0 5px #c9eb8312, 0 0 36px #c9eb8332;
 }
 
 .taste-node.is-filtered-out {
@@ -282,8 +282,8 @@
 
 .node-book .taste-node-dot,
 .detail-book {
-  color: #e2b5ff;
-  background-color: #2c1d38;
+  color: #eef8d8;
+  background-color: #2d3322;
 }
 
 .node-music .taste-node-dot,
@@ -302,7 +302,7 @@
 
 .node-you {
   border: 1px solid var(--taste-purple);
-  background: radial-gradient(circle, #3b2a54, #1c1727 72%);
+  background: radial-gradient(circle, #424c32, #20241a 72%);
 }
 
 .node-you .taste-node-dot {
@@ -358,7 +358,7 @@
 }
 
 .legend-movie { background: var(--taste-cyan); }
-.legend-book { background: #e2b5ff; }
+.legend-book { background: #eef8d8; }
 .legend-music { background: #f0b4dc; }
 .legend-theme { background: #f4ce87; }
 
@@ -371,7 +371,7 @@
   border: 1px solid var(--taste-border);
   border-radius: 18px;
   background:
-    radial-gradient(ellipse at 50% 0%, #b49aff10, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, #c9eb8310, transparent 55%),
     var(--taste-panel);
 }
 
@@ -388,13 +388,13 @@
   border: 1px solid #ffffff15;
   border-radius: 18px;
   color: var(--taste-purple);
-  background: #292039;
+  background: #2f3425;
   font-size: 24px;
 }
 
 .detail-you {
   color: var(--taste-purple);
-  background: #292039;
+  background: #2f3425;
 }
 
 .detail-kind {
@@ -418,9 +418,9 @@
   width: 100%;
   margin-top: 26px;
   padding: 16px;
-  border: 1px solid #b49aff20;
+  border: 1px solid #c9eb8320;
   border-radius: 12px;
-  background: #b49aff08;
+  background: #c9eb8308;
 }
 
 .connection-note > span {
@@ -454,13 +454,13 @@
 .taste-related-items h3 { margin: 0 0 2px; font: 600 14px/1.35 var(--font-heading); }
 .taste-related-item { display: grid; gap: 5px; padding: 7px; border: 1px solid #ffffff12; border-radius: 9px; background: #ffffff04; }
 .taste-related-open { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 0; border: 0; color: var(--text-primary); background: none; text-align: left; cursor: pointer; }
-.taste-related-open img,.taste-related-placeholder { display: grid; width: 36px; height: 46px; flex: 0 0 auto; place-items: center; border-radius: 5px; background: #292039; color: var(--taste-purple); object-fit: cover; font-size: 6px; }
+.taste-related-open img,.taste-related-placeholder { display: grid; width: 36px; height: 46px; flex: 0 0 auto; place-items: center; border-radius: 5px; background: #2f3425; color: var(--taste-purple); object-fit: cover; font-size: 6px; }
 .taste-related-open > span:last-child { display: grid; min-width: 0; gap: 4px; }
 .taste-related-open b { overflow-wrap: anywhere; font-size: 9px; line-height: 1.35; }
 .taste-related-open small { color: var(--text-muted); font-size: 8px; line-height: 1.4; }
 .taste-related-creator { justify-self: start; padding: 0; color: var(--taste-purple); background: none; font-size: 8px; }
 .taste-related-proof,.taste-related-empty { margin: 3px 0 0; color: var(--text-muted); font-size: 8px; line-height: 1.5; }
-.taste-related-browse { justify-self: start; margin-top: 4px; padding: 8px 10px; border: 1px solid #b49aff50; border-radius: 8px; background: #b49aff10; color: var(--taste-purple); font-size: 9px; }
+.taste-related-browse { justify-self: start; margin-top: 4px; padding: 8px 10px; border: 1px solid #c9eb8350; border-radius: 8px; background: #c9eb8310; color: var(--taste-purple); font-size: 9px; }
 
 .taste-disclaimer {
   margin: 0;
@@ -580,7 +580,7 @@
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  outline: 2px solid var(--lavender) !important;
+  outline: 2px solid var(--accent) !important;
   outline-offset: 3px !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -593,4 +593,4 @@
 }
 .taste-related-creator:hover,
 .taste-related-creator:focus-visible { text-decoration: underline; }
-.taste-canvas:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+.taste-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

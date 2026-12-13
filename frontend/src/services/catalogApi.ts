@@ -5,6 +5,8 @@ export interface CatalogQuery {
   category?: MediaCategory;
   language?: string;
   q?: string;
+  genre?: string;
+  order?: "mixed";
   page?: number;
   limit?: number;
 }
@@ -42,6 +44,8 @@ export async function getCatalog(
 
   if (query.category) parameters.set("category", query.category);
   if (query.language) parameters.set("language", query.language);
+  if (query.genre) parameters.set("genre", query.genre);
+  if (query.order) parameters.set("order", query.order);
   if (query.q) parameters.set("q", query.q);
   if (query.page) parameters.set("page", String(query.page));
   if (query.limit) parameters.set("limit", String(query.limit));

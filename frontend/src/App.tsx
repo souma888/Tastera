@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Home, Map as MapIcon, BookMarked, LayoutGrid, Users, CircleUser,
-  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail,
+  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, ChevronDown, Search, Ellipsis, Compass,
 } from "lucide-react";
 import MediaCard from "./components/MediaCard";
-import TasteMap from "./components/TasteMap";
 import TasteSetup, { type TastePreferences } from "./components/TasteSetup";
 import { TASTE_MOODS } from "./data/tasteOptions";
 import CollectionsPage from "./components/CollectionsPage";
-import CommunityPage from "./components/CommunityPage";
 import ThemedSelect from "./components/ThemedSelect";
-import ConnectionExplorer from "./components/ConnectionExplorer";
-import EvaluationDashboard from "./components/EvaluationDashboard";
 import { useAuth } from "./hooks/useAuth";
 import ImportLibrary from "./components/ImportLibrary";
 import { mediaItems } from "./data/media";
-import Toast, { useToast } from "./components/Toast";
+import Toast from "./components/Toast";
+import { useToast } from "./hooks/useToast";
+import EditorialFeature from "./components/EditorialFeature";
 import {
   AccountApiError,
   getCurrentAccount,
@@ -36,6 +34,11 @@ import { getCatalog, getCatalogFilters, getSemanticCatalog } from "./services/ca
 import type { Account } from "./services/accountApi";
 import type { CoreMediaCategory, LibraryActivity, Media, MediaCategory, MediaFilter, Recommendation, RecommendationPage, SavedMedia, SavedMediaUpdate } from "./types/media";
 import "./App.css";
+
+const ConnectionExplorer = lazy(() => import("./components/ConnectionExplorer"));
+const TasteMap = lazy(() => import("./components/TasteMap"));
+const EvaluationDashboard = lazy(() => import("./components/EvaluationDashboard"));
+const CommunityPage = lazy(() => import("./components/CommunityPage"));
 
 const categories: MediaFilter[] = ["All", "Movies", "TV", "Books", "Music", "Games", "Podcasts"];
 
@@ -68,19 +71,6 @@ type SocialPrivacy = "private" | "friends" | "community";
 type CategoryMix = Record<CoreMediaCategory, number>;
 type RecommendationTuning = { popularity: number; novelty: number; familiarity: number };
 const defaultRecommendationTuning: RecommendationTuning = { popularity: 20, novelty: 15, familiarity: 65 };
-type HeroSlide = {
-  eyebrow: string;
-  headline: string;
-  highlight: string;
-  description: string;
-  action: string;
-  destination: Page;
-  category?: MediaFilter;
-  artwork: Media[];
-  landscapeImage?: string;
-  landscapeAlt?: string;
-};
-
 const mediaCategories: CoreMediaCategory[] = ["Movies", "Books", "Music"];
 const recommendationBatchSize = 12;
 const advancedTasteLimits = { genres: 12, favoriteArtists: 8, moods: 3 } as const;
@@ -455,8 +445,6 @@ function App() {
   const [feedbackBusyIds, setFeedbackBusyIds] = useState<string[]>([]);
   const [feedbackActionError, setFeedbackActionError] = useState<string | null>(null);
   const [savingIds, setSavingIds] = useState<string[]>([]);
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-  const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [isTasteSetupOpen, setIsTasteSetupOpen] = useState(false);
   const [hasDismissedTasteSetup, setHasDismissedTasteSetup] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -490,93 +478,6 @@ function App() {
     setLibraryLoadError(null);
   }, [authRequireSignIn]);
 
-  const heroSlides = useMemo<HeroSlide[]>(() => {
-    const itemFor = (mediaCategory: MediaCategory) =>
-      catalog.find((item) => item.category === mediaCategory && item.image) ??
-      mediaItems.find((item) => item.category === mediaCategory && item.image)!;
-    const findTitle = (category: MediaCategory, titles: string[]) =>
-      titles.map((title) => [...catalog, ...mediaItems].find((item) => item.category === category && item.image && item.title.toLowerCase() === title.toLowerCase()))
-        .find((item): item is Media => Boolean(item)) ?? itemFor(category);
-    const interstellar = findTitle("Movies", ["Interstellar"]);
-    const arrival = findTitle("Movies", ["Arrival"]);
-    const dune = findTitle("Movies", ["Dune"]);
-    const bladeRunner = findTitle("Movies", ["Blade Runner 2049"]);
-    const book = findTitle("Books", ["Annihilation", "The Midnight Library", "Dune"]);
-    const music = findTitle("Music", ["Random Access Memories", "Blue Train", "After Hours"]);
-    const otherBook = findTitle("Books", ["The Left Hand of Darkness", "The Midnight Library", "Project Hail Mary"]);
-    const otherAlbum = findTitle("Music", ["After Hours", "Blue Train", "In Rainbows"]);
-    const finalAlbum = findTitle("Music", ["Blue Train", "In Rainbows", "Moon Safari"]);
-
-    return [
-      {
-        eyebrow: "INTERSTELLAR · A FILM BY CHRISTOPHER NOLAN",
-        headline: "“Do not go gentle",
-        highlight: "into that good night.”",
-        description: "Some journeys across the universe still lead back to the people we love.",
-        action: "Browse movies",
-        destination: "Discover",
-        category: "Movies",
-        artwork: [interstellar],
-        landscapeImage: "/images/hero-icy-world.png",
-      },
-      {
-        eyebrow: "BOOKS · OPEN A NEW WORLD",
-        headline: "Get lost in",
-        highlight: "a good story.",
-        description: "Explore books with the ideas, settings, and feelings you want more of.",
-        action: "Explore books",
-        destination: "Discover",
-        category: "Books",
-        artwork: [book],
-        landscapeImage: "/images/hero-book-world.png",
-        landscapeAlt: "A lone traveler looks across an otherworldly landscape at sunset.",
-      },
-      {
-        eyebrow: "MUSIC · FIND YOUR SOUND",
-        headline: "Set the mood.",
-        highlight: "Press play.",
-        description: "Discover albums that belong on the soundtrack to whatever comes next.",
-        action: "Explore music",
-        destination: "Discover",
-        category: "Music",
-        artwork: [music],
-        landscapeImage: "/images/hero-music-studio.png",
-        landscapeAlt: "A vintage microphone and analog mixing desk in a softly lit recording studio.",
-      },
-      {
-        eyebrow: "TASTE MAP · FOLLOW THE THREADS",
-        headline: "See what",
-        highlight: "connects you.",
-        description: "Trace the genres and shared interests that link the things you save and enjoy.",
-        action: "Explore your Taste Map",
-        destination: "Taste Map",
-        artwork: [arrival, otherBook, otherAlbum],
-        landscapeImage: "/images/hero-taste-map.png",
-        landscapeAlt: "An observatory looks over a blue-hour valley dotted with warm lights.",
-      },
-      {
-        eyebrow: "YOUR SETTINGS · MAKE IT YOURS",
-        headline: "Shape your",
-        highlight: "next discovery.",
-        description: "Choose the balance of movies, books, and music you want in your For You picks.",
-        action: "Tune your mix",
-        destination: "Settings",
-        artwork: [dune, bladeRunner, finalAlbum],
-        landscapeImage: "/images/hero-personalization.png",
-        landscapeAlt: "A cozy reading and listening nook lit by a warm desk lamp.",
-      },
-    ];
-  }, [catalog]);
-
-  useEffect(() => {
-    if (activePage !== "Discover" || isHeroPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setHeroSlideIndex((index) => (index + 1) % heroSlides.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [activePage, heroSlides.length, isHeroPaused]);
-
-  const activeHeroSlide = heroSlides[heroSlideIndex] ?? heroSlides[0];
   const guideArtwork = useMemo(() => {
     const pick = (mediaCategory: MediaCategory) =>
       catalog.find((item) => item.category === mediaCategory && item.image) ??
@@ -729,6 +630,8 @@ function App() {
               category: category === "All" ? undefined : category,
               language: languageFilter === "All languages" ? undefined : languageFilter,
               q: searchQuery || undefined,
+              genre: genreFilter === "All genres" ? undefined : genreFilter,
+              order: category === "All" && !searchQuery ? "mixed" : undefined,
               page: pageNumber,
               limit: pageSize,
             },
@@ -761,7 +664,7 @@ function App() {
       window.clearTimeout(loadCatalog);
       controller.abort();
     };
-  }, [activePage, category, languageFilter, search, searchMode, pageNumber, pageSize, unavailableMusicArtwork]);
+  }, [activePage, category, genreFilter, languageFilter, search, searchMode, pageNumber, pageSize, unavailableMusicArtwork]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -794,7 +697,7 @@ function App() {
       const matchesPrompt = !activeDiscoveryPrompt || activeDiscoveryPrompt.terms.some((term) => promptText.includes(term));
 
       const matchesSearch =
-        searchMode === "semantic" || query.length === 0 ||
+        searchMode === "semantic" || query.length === 0 || (activePage === "Discover" && !catalogError) ||
         item.title.toLowerCase().includes(query) ||
         item.creator.toLowerCase().includes(query) ||
         item.genre.toLowerCase().includes(query) ||
@@ -802,7 +705,7 @@ function App() {
 
       return matchesCategory && matchesGenre && matchesLanguage && matchesPrompt && matchesSearch;
     });
-  }, [activePage, activeDiscoveryPrompt, catalog, category, genreFilter, languageFilter, savedItems, search, searchMode]);
+  }, [activePage, activeDiscoveryPrompt, catalog, catalogError, category, genreFilter, languageFilter, savedItems, search, searchMode]);
 
   const tasteSetupComplete = tastePreferences.favoriteIds.length + tastePreferences.favoriteArtists.length + tastePreferences.genres.length + tastePreferences.moods.length > 0;
   useEffect(() => {
@@ -1131,6 +1034,7 @@ function App() {
   }
 
   function navigate(page: Page) {
+    if (page !== activePage) window.scrollTo({ top: 0, behavior: "instant" });
     setActivePage(page);
 
     if (page !== "Discover" && page !== "Library") {
@@ -1151,6 +1055,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <a
           className="brand"
@@ -1160,16 +1065,12 @@ function App() {
             navigate("Discover");
           }}
         >
-          <span className="brand-mark">t.</span>
-          <span>
-            TASTERA<span className="brand-dot">.</span>
-          </span>
+          <span className="brand-mark" aria-hidden="true"><span /><span /></span>
+          <span>Tastera</span>
         </a>
 
-        <div className="side-label">YOUR SPACE</div>
-
         <nav className="navigation" aria-label="Main navigation">
-          {navigationItems.map(([label, Icon]) => (
+          {navigationItems.slice(0, 4).map(([label, Icon]) => (
             <button
               type="button"
               key={label}
@@ -1184,6 +1085,31 @@ function App() {
               )}
             </button>
           ))}
+          <details className="more-navigation">
+            <summary className="nav-item">
+              <Ellipsis size={17} aria-hidden="true" /> More <ChevronDown className="more-chevron" size={13} aria-hidden="true" />
+            </summary>
+            <div className="more-navigation-list">
+              {navigationItems.slice(4).map(([label, Icon]) => (
+                <button
+                  type="button"
+                  key={label}
+                  className={`nav-item ${activePage === label ? "active" : ""}`}
+                  aria-current={activePage === label ? "page" : undefined}
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector("summary")?.focus();
+                    }
+                    navigate(label);
+                  }}
+                >
+                  <Icon size={16} aria-hidden="true" />{label}
+                </button>
+              ))}
+            </div>
+          </details>
         </nav>
 
         <div className="sidebar-bottom">
@@ -1197,10 +1123,10 @@ function App() {
         </div>
       </aside>
 
-      <main className="main-content">
+      <main className="main-content" id="main-content" tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb">
-            YOUR WORLD <span>/</span> {activePage.toUpperCase()}
+            {activePage}
           </div>
 
           <div className="topbar-actions">
@@ -1214,11 +1140,12 @@ function App() {
                 role="search"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  setIsSearchFocused(true);
+                  setIsSearchFocused(false);
                   if (activePage !== "Library") navigate("Discover");
+                  requestAnimationFrame(() => document.getElementById("discovery")?.scrollIntoView({ block: "start" }));
                 }}
               >
-              <span aria-hidden="true">⌕</span>
+              <Search className="search-leading-icon" size={18} aria-hidden="true" />
               <button
                 type="button"
                 className={`search-mode-toggle ${searchMode === "semantic" ? "active" : ""}`}
@@ -1299,16 +1226,18 @@ function App() {
         </header>
 
         {activePage === "ML Lab" ? (
-          <EvaluationDashboard />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading ML Lab…</div>}><EvaluationDashboard /></Suspense>
         ) : activePage === "Collections" ? (
           <CollectionsPage catalog={catalog} token={authToken} />
         ) : activePage === "Community" ? (
-          <CommunityPage catalog={recommendationCatalog} savedItems={savedItems} token={authToken} />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading Community…</div>}>
+            <CommunityPage catalog={recommendationCatalog} savedItems={savedItems} token={authToken} />
+          </Suspense>
         ) : activePage === "Guide" ? (
           <section className="info-page guide-page" aria-labelledby="guide-heading">
             <div className="info-hero">
               <span className="eyebrow">TASTERA FIELD GUIDE · START HERE</span>
-              <h1 id="guide-heading">A little map to <span>your next favorite.</span></h1>
+              <h1 id="guide-heading">How to use Tastera</h1>
               <p>Browse movies, books, and albums in one place. Search, save favorites, trace catalog-backed connections, and follow creators across the media they make. The panels below use real artwork from Tastera’s catalog.</p>
             </div>
             <div className="guide-grid guide-detailed-grid">
@@ -1369,7 +1298,7 @@ function App() {
             <div className="about-hero">
               <div className="about-hero-copy">
                 <span className="eyebrow">THE STORY BEHIND TASTERA</span>
-                <h1 id="about-heading">Your next favourite thing might be in <span>another world.</span></h1>
+                <h1 id="about-heading">About Tastera</h1>
                 <p>TASTERA is an independent cross-media discovery project built around one idea: the things we love rarely fit into a single category. A film can lead to a novel, a novel to an album, and one shared feeling can connect them all.</p>
                 <div className="about-hero-actions">
                   <button type="button" className="primary-button" onClick={() => openGuideFeature("Discover")}>Explore TASTERA <span>↗</span></button>
@@ -1471,7 +1400,7 @@ function App() {
             <div className="contact-hero">
               <div className="contact-hero-copy">
                 <span className="eyebrow"><span className="contact-live-dot" /> CONTACT THE CREATOR</span>
-                <h1 id="contact-heading">Good discoveries start with a <span>conversation.</span></h1>
+                <h1 id="contact-heading">Contact Tastera</h1>
                 <p>Have an idea, spotted a bug, or found something missing from the catalog? Tell me. Thoughtful feedback helps make TASTERA more useful for everyone.</p>
                 <a className="contact-primary-cta" href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Send a message <span aria-hidden="true">↗</span></a>
                 <span className="contact-hero-footnote">Independent project · Built and improved with community feedback</span>
@@ -1518,7 +1447,7 @@ function App() {
           <section className="settings-page" aria-labelledby="settings-heading">
             <div className="settings-hero">
               <span className="eyebrow">MAKE TASTERA YOURS</span>
-              <h1 id="settings-heading">Discovery <span>settings.</span></h1>
+              <h1 id="settings-heading">Discovery settings</h1>
               <p>Adjust how For You balances movies, books, and music. Your choices are saved in this browser.</p>
             </div>
             <section className="settings-panel taste-preferences-summary" aria-labelledby="taste-preferences-heading">
@@ -1637,14 +1566,16 @@ function App() {
             </section>
           </section>
         ) : activePage === "Taste Map" ? (
-          <TasteMap
-            savedItems={savedItems}
-            feedbackItems={recommendationFeedbackItems}
-            catalog={recommendationCatalog}
-            onExploreItem={setSelectedSearchItem}
-            onExploreTheme={setSelectedTheme}
-            onOpenCreator={setSelectedCreator}
-          />
+          <Suspense fallback={<div className="catalog-loading" role="status">Loading Taste Map…</div>}>
+            <TasteMap
+              savedItems={savedItems}
+              feedbackItems={recommendationFeedbackItems}
+              catalog={recommendationCatalog}
+              onExploreItem={setSelectedSearchItem}
+              onExploreTheme={setSelectedTheme}
+              onOpenCreator={setSelectedCreator}
+            />
+          </Suspense>
         ) : activePage === "Your Profile" ? (
           <section className="profile-page" aria-labelledby="profile-heading">
             <div className="profile-header">
@@ -1854,102 +1785,13 @@ function App() {
           </section>
         ) : (
           <>
-            {activePage === "Discover" && (
-              <section className={`hero ${activeHeroSlide.landscapeImage ? "hero-has-landscape" : ""}`} aria-label="Featured discoveries" aria-roledescription="carousel" aria-live="off">
-                <div className="hero-copy">
-                  <span className="eyebrow">
-                    <span className="status-dot" /> DISCOVERY, REIMAGINED
-                  </span>
+            {activePage === "Discover" && !search.trim() && <EditorialFeature />}
 
-                  <h1>
-                    {activeHeroSlide.headline}
-                    <br />
-                    <span>{activeHeroSlide.highlight}</span>
-                  </h1>
-
-                  <p>{activeHeroSlide.description}</p>
-
-                  <button
-                    type="button"
-                    className="primary-button"
-                    onClick={() => {
-                      setSearch("");
-                      setPageNumber(1);
-                      setCategory(activeHeroSlide.category ?? "All");
-                      setLanguageFilter("All languages");
-                      navigate(activeHeroSlide.destination);
-                      if (activeHeroSlide.destination === "Discover") {
-                        window.setTimeout(() => document.getElementById("discovery")?.scrollIntoView({ behavior: "smooth" }), 0);
-                      }
-                    }}
-                  >
-                    {activeHeroSlide.action} <span>↗</span>
-                  </button>
-                  <div className="hero-controls" aria-label="Featured slide controls">
-                    <button
-                      type="button"
-                      className="hero-arrow"
-                      aria-label="Previous featured item"
-                      onClick={() => setHeroSlideIndex((index) => (index - 1 + heroSlides.length) % heroSlides.length)}
-                    >←</button>
-                    <div className="hero-dots" aria-label="Choose featured item">
-                      {heroSlides.map((slide, index) => (
-                        <button
-                          type="button"
-                          key={slide.eyebrow}
-                          className={index === heroSlideIndex ? "active" : ""}
-                          aria-label={`Show ${slide.eyebrow.toLowerCase()}`}
-                          aria-pressed={index === heroSlideIndex}
-                          onClick={() => setHeroSlideIndex(index)}
-                        />
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className="hero-arrow"
-                      aria-label="Next featured item"
-                      onClick={() => setHeroSlideIndex((index) => (index + 1) % heroSlides.length)}
-                    >→</button>
-                    <button
-                      type="button"
-                      className="hero-pause"
-                      aria-label={isHeroPaused ? "Resume featured rotation" : "Pause featured rotation"}
-                      onClick={() => setIsHeroPaused((paused) => !paused)}
-                    >{isHeroPaused ? "Play" : "Pause"}</button>
-                  </div>
-                </div>
-
-                <div className="hero-art">
-                  <span className="hero-slide-eyebrow">{activeHeroSlide.eyebrow}</span>
-                  {activeHeroSlide.landscapeImage ? (
-                    <div className="hero-single-art hero-landscape-art">
-                      <img className="hero-landscape-image" src={activeHeroSlide.landscapeImage} alt={activeHeroSlide.landscapeAlt ?? "Featured landscape artwork"} fetchPriority="high" />
-                    </div>
-                  ) : activeHeroSlide.artwork.length === 1 ? (
-                    <div className="hero-single-art">
-                      <img className="hero-art-backdrop" src={getHeroArtworkUrl(activeHeroSlide.artwork[0].image)} alt="" aria-hidden="true" onError={(event) => { event.currentTarget.style.opacity = "0"; }} />
-                      <img className="hero-art-poster" src={getHeroArtworkUrl(activeHeroSlide.artwork[0].image)} alt={`${activeHeroSlide.artwork[0].title} cover`} fetchPriority="high" onError={(event) => { event.currentTarget.style.opacity = "0"; }} />
-                    </div>
-                  ) : (
-                    <div className="hero-collage">
-                      {activeHeroSlide.artwork.map((item) => <img key={item.id} src={getHeroArtworkUrl(item.image)} alt={`${item.title} cover`} onError={(event) => { event.currentTarget.style.opacity = "0"; }} />)}
-                    </div>
-                  )}
-                  <div className="hero-art-overlay" />
-                  <div className="hero-glow" />
-                </div>
-
-                <div className="hero-index">{String(heroSlideIndex + 1).padStart(2, "0")} — {String(heroSlides.length).padStart(2, "0")}</div>
-              </section>
-            )}
-
-            {activePage === "Discover" && (
-              <section className="for-you-section" aria-labelledby="for-you-heading">
+            {activePage === "Discover" && !search.trim() && (
+              <details className="recommendation-drawer">
+                <summary><span><Compass aria-hidden="true" /> For you</span><ChevronDown aria-hidden="true" /></summary>
+                <section className="for-you-section" aria-label="Personalized picks">
                 <div className="section-heading">
-                  <div>
-                    <span className="eyebrow">{account ? "YOUR TASTE, YOUR NEXT PICKS" : "START PERSONALIZING BEFORE YOU SAVE"}</span>
-                    <h2 id="for-you-heading">For you.</h2>
-                  </div>
                   <div className="for-you-actions">
                     <button type="button" className="taste-preferences-button" onClick={surpriseMe} disabled={!catalog.some((item) => !savedItems.some((savedItem) => savedItem.id === item.id))}>Surprise me</button>
                     {account && (
@@ -1959,9 +1801,9 @@ function App() {
                           : "PERSONALIZED PICKS"}
                       </span>
                     )}
-                    <button type="button" className="taste-preferences-button" onClick={() => setIsTasteSetupOpen(true)}>
+                    {(account || tasteSetupComplete) && <button type="button" className="taste-preferences-button" onClick={() => setIsTasteSetupOpen(true)}>
                       {tasteSetupComplete ? "Edit my tastes" : "Set up my taste"}
-                    </button>
+                    </button>}
                     {account && (
                       <button
                         type="button"
@@ -2049,11 +1891,12 @@ function App() {
                     </ul>
                   </div>
                 )}
-              </section>
+                </section>
+              </details>
             )}
 
             <section className="discovery-section" id="discovery">
-              <div
+              {(catalogError || activePage === "Library") && <div
                 className={`demo-notice ${catalogError ? "catalog-warning" : ""}`}
                 role="status"
               >
@@ -2068,7 +1911,7 @@ function App() {
                       : " Sign in to save items and sync your Library across devices."
                     : " These catalog picks are not personalized yet."}
                 </span>
-              </div>
+              </div>}
               {savedActionError && (
                 <div className="account-feedback account-feedback-error" role="alert">
                   {savedActionError}
@@ -2082,16 +1925,7 @@ function App() {
               )}
               <div className="section-heading">
                 <div>
-                  <span className="eyebrow">
-                    {activePage === "Library"
-                      ? "SAVED FOR LATER"
-                      : "CURATED FOR THE CURIOUS"}
-                  </span>
-                  <h2>
-                    {activePage === "Library"
-                      ? "Your collection"
-                      : "A good place to start."}
-                  </h2>
+                  {activePage === "Library" ? <h1>Your Library</h1> : <h2>Browse the catalog</h2>}
                 </div>
 
                 <div className="discovery-heading-actions">
@@ -2125,7 +1959,7 @@ function App() {
 
               {activePage === "Discover" && (
                 <section className="discovery-prompts" aria-label="Mood and occasion discovery">
-                  <div className="discovery-prompts-heading"><span className="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><span>Browse by feeling or moment</span></div>
+                  <div className="discovery-prompts-heading"><span>Browse by mood</span></div>
                   <div className="discovery-prompt-list">
                     {discoveryPrompts.map((prompt) => (
                       <button
@@ -2180,7 +2014,7 @@ function App() {
                   <ThemedSelect ariaLabel="Genre filter" id="catalog-genre-filter" value={genreFilter} options={[{ value: "All genres", label: "All genres" }, ...availableGenres.map((genre) => ({ value: genre, label: genre }))]} onChange={(value) => { setGenreFilter(value); setPageNumber(1); }} />
                   <label htmlFor="catalog-language-filter">Language</label>
                   <ThemedSelect ariaLabel="Language filter" id="catalog-language-filter" value={languageFilter} options={[{ value: "All languages", label: "All languages" }, ...availableLanguages.map((language) => ({ value: language, label: languageLabel(language) }))]} onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }} />
-                  <span>Catalog is ordered by popularity. More filters appear as reliable metadata becomes available.</span>
+                  <span>{category === "All" && !search.trim() ? "Top picks from each media type." : "Popularity within your current search or category."}</span>
                 </div>
               )}
 
@@ -2287,7 +2121,7 @@ function App() {
                 </div>
               )}
 
-              {!search.trim() && !isCatalogLoading && activePage === "Discover" && totalPages > 1 && (
+              {!isCatalogLoading && activePage === "Discover" && totalPages > 1 && (
                 <nav className="catalog-pagination" aria-label="Catalog pages">
                   <button
                     type="button"
@@ -2326,8 +2160,7 @@ function App() {
           <span>
             TASTERA<span className="brand-dot">.</span>
           </span>
-          <span>MADE FOR THE CURIOUS.</span>
-          <span>DISCOVER BEYOND THE OBVIOUS ↗</span>
+          <a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a>
           <small className="tmdb-attribution">
             This product uses the TMDB API but is not endorsed or certified by TMDB.
           </small>
@@ -2336,20 +2169,22 @@ function App() {
 
       {!isAuthOpen && isTasteSetupOpen && account && <TasteSetup catalog={recommendationCatalog} initial={tastePreferences} onSave={saveTasteSetup} onCancel={() => { setIsTasteSetupOpen(false); setHasDismissedTasteSetup(true); }} />}
 
-      {(selectedSearchItem || selectedCreator || selectedTheme) && (
-        <ConnectionExplorer
-          key={selectedSearchItem?.id ?? selectedCreator ?? selectedTheme}
-          item={selectedSearchItem}
-          creator={selectedCreator}
-          theme={selectedTheme}
-          catalog={recommendationCatalog}
-          savedItems={savedItems}
-          feedbackItems={recommendationFeedbackItems}
-          authToken={authToken}
-          onRequireSignIn={() => { setAuthMode("sign-in"); setAuthError(null); setIsAuthOpen(true); }}
-          onToggleSaved={toggleSaved}
-          onClose={() => { setSelectedSearchItem(null); setSelectedCreator(null); setSelectedTheme(null); }}
-        />
+      {!isAuthOpen && (selectedSearchItem || selectedCreator || selectedTheme) && (
+        <Suspense fallback={null}>
+          <ConnectionExplorer
+            key={selectedSearchItem?.id ?? selectedCreator ?? selectedTheme}
+            item={selectedSearchItem}
+            creator={selectedCreator}
+            theme={selectedTheme}
+            catalog={recommendationCatalog}
+            savedItems={savedItems}
+            feedbackItems={recommendationFeedbackItems}
+            authToken={authToken}
+            onRequireSignIn={() => { setAuthMode("sign-in"); setAuthError(null); setIsAuthOpen(true); }}
+            onToggleSaved={toggleSaved}
+            onClose={() => { setSelectedSearchItem(null); setSelectedCreator(null); setSelectedTheme(null); }}
+          />
+        </Suspense>
       )}
 
       {isAuthOpen && (
