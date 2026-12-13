@@ -94,7 +94,7 @@ export default function DiscoverDashboard({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: "easeOut" }}
         >
-          <article className="discover-overview" aria-labelledby="discover-title">
+          <article className="discover-overview" data-media={item.category} aria-labelledby="discover-title">
             <Artwork src={isFeaturedFilm ? arrivalCover : item.image} title={item.title} className="discover-poster" />
             <div className="discover-title-info">
               <h1 id="discover-title" tabIndex={-1}>{item.title}</h1>
@@ -126,7 +126,7 @@ export default function DiscoverDashboard({
             {isFeaturedFilm && (
               <Dialog.Root>
                 <Dialog.Trigger asChild>
-                  <button type="button" className="discover-relationship discover-relationship-featured">
+                  <button type="button" className="discover-relationship discover-relationship-featured" data-media="Books">
                     <Artwork src={storyCover} title="Stories of Your Life and Others" className="discover-book-cover" />
                     <span className="discover-relationship-copy">
                       <span className="discover-relationship-type"><Check size={13} aria-hidden="true" /> Verified adaptation</span>
@@ -151,7 +151,7 @@ export default function DiscoverDashboard({
               </Dialog.Root>
             )}
             {visibleLinks.map(({ item: related, label }) => (
-              <button type="button" className="discover-relationship" key={related.id} onClick={() => onSelect(related)}>
+              <button type="button" className="discover-relationship" data-media={related.category} key={related.id} onClick={() => onSelect(related)}>
                 <Artwork src={related.image} title={related.title} className="discover-book-cover" />
                 <span className="discover-relationship-copy">
                   <strong>{related.title}</strong>

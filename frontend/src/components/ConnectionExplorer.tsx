@@ -256,7 +256,7 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
           </>
         ) : activeItem ? (
           <>
-            <div className="connection-item-heading">
+            <div className="connection-item-heading" data-media={activeItem.category}>
               {activeItem.image ? <img src={activeItem.image} alt="" /> : <div className="connection-result-placeholder">{activeItem.category}</div>}
               <div>
                 <span className="eyebrow">{activeItem.category} · {activeItem.genre}</span>
@@ -270,7 +270,7 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
             <div className="connection-results-heading"><h3>Catalog connections</h3><span>{pathways.length} links</span></div>
             {isLoading && <p className="connection-loading">Checking the catalog for shared creators and genres…</p>}
             <div className="connection-results-grid">
-              {pathways.map(({ item: entry, evidence }) => <article className="connection-result-card" key={entry.id}>
+              {pathways.map(({ item: entry, evidence }) => <article className="connection-result-card" data-media={entry.category} key={entry.id}>
                 <button type="button" className="connection-result" onClick={() => { setCreatorPage(null); setActiveItem(entry); }}>
                   {entry.image ? <img src={entry.image} alt="" loading="lazy" /> : <span className="connection-result-placeholder">{entry.category}</span>}
                   <span><small>{entry.category} · {entry.genre}</small><strong>{entry.title}</strong><em>{entry.creator}</em></span>
@@ -291,7 +291,7 @@ export default function ConnectionExplorer({ item, creator, theme, catalog, save
               {semanticLoading && <p className="connection-loading">Comparing item descriptions and metadata…</p>}
               {!semanticLoading && semanticError && <p className="connection-empty" role="alert">Semantic matches are temporarily unavailable: {semanticError}</p>}
               <div className="connection-results-grid">
-                {crossMediaSemanticResults.slice(0, 8).map(({ item: result, similarity }) => <article className="connection-result-card" key={`semantic-${result.id}`}>
+                {crossMediaSemanticResults.slice(0, 8).map(({ item: result, similarity }) => <article className="connection-result-card" data-media={result.category} key={`semantic-${result.id}`}>
                   <button type="button" className="connection-result" onClick={() => setActiveItem(result)}>
                     {result.image ? <img src={result.image} alt="" loading="lazy" /> : <span className="connection-result-placeholder">{result.category}</span>}
                     <span><small>{result.category} · {result.genre}</small><strong>{result.title}</strong><em>{result.creator}</em><small className="semantic-score">Cosine similarity · {similarity.toFixed(2)}</small></span>

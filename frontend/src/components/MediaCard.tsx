@@ -78,7 +78,7 @@ export default function MediaCard({
   const metadataDate = item.updated_at ? formatMetadataDate(item.updated_at) : null;
 
   return (
-    <article className="media-card">
+    <article className="media-card" data-media={item.category}>
       <div className="poster-wrap" style={{ "--poster-hue": getPosterHue(item.id) } as CSSProperties}>
         <div className={`poster-fallback poster-${item.category.toLowerCase()}`} aria-hidden="true">
           <div className="poster-art-mark">{item.title.slice(0, 1)}</div>

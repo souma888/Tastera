@@ -34,6 +34,7 @@ import { getCatalog, getCatalogFilters, getSemanticCatalog } from "./services/ca
 import type { Account } from "./services/accountApi";
 import type { CoreMediaCategory, LibraryActivity, Media, MediaCategory, MediaFilter, Recommendation, RecommendationPage, SavedMedia, SavedMediaUpdate } from "./types/media";
 import "./App.css";
+import "./visual-polish.css";
 
 const CommunityPage = lazy(() => import("./components/CommunityPage"));
 
@@ -1099,7 +1100,7 @@ function App() {
               aria-current={activePage === label ? "page" : undefined}
               onClick={() => navigate(label)}
             >
-              <span className="nav-symbol"><Icon size={16} strokeWidth={1.6} /></span>
+              <span className="nav-symbol" data-section={label}><Icon size={16} strokeWidth={1.6} /></span>
               {label}
               {label === "Library" && saved.length > 0 && (
                 <span className="saved-count">{saved.length}</span>
@@ -1922,6 +1923,7 @@ function App() {
                     type="button"
                     key={item}
                     className={category === item ? "selected" : ""}
+                    data-media={item}
                     aria-pressed={category === item}
                     onClick={() => selectCatalogCategory(item)}
                   >

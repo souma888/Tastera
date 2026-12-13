@@ -1,9 +1,9 @@
 
 .taste-page {
-  --taste-purple: #b49aff;
-  --taste-cyan: #42d6e8;
-  --taste-panel: #15131b;
-  --taste-border: #30283d;
+  --taste-purple: var(--lavender);
+  --taste-cyan: var(--media-film);
+  --taste-panel: var(--surface);
+  --taste-border: var(--border);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -278,26 +278,26 @@
   color: var(--taste-cyan);
   background-color: #15323a;
 }
-.node-tv .taste-node-dot,.detail-tv { color:#7dc8ff; background-color:#182d43; }
+.node-tv .taste-node-dot,.detail-tv { color:var(--media-tv); background-color:#182d43; }
 
 .node-book .taste-node-dot,
 .detail-book {
-  color: #e2b5ff;
-  background-color: #2c1d38;
+  color: var(--media-book);
+  background-color: #362a1b;
 }
 
 .node-music .taste-node-dot,
 .detail-music {
-  color: #f0b4dc;
+  color: var(--media-music);
   background-color: #321e30;
 }
-.node-game .taste-node-dot,.detail-game { color:#9cda91; background-color:#1d3527; }
-.node-podcast .taste-node-dot,.detail-podcast { color:#ffc17f; background-color:#3b2a1d; }
+.node-game .taste-node-dot,.detail-game { color:var(--media-game); background-color:#1d3527; }
+.node-podcast .taste-node-dot,.detail-podcast { color:var(--media-podcast); background-color:#3b2a1d; }
 
 .node-theme .taste-node-dot,
 .detail-theme {
-  color: #f4ce87;
-  background-color: #352b1c;
+  color: var(--lavender-hover);
+  background-color: #2c203e;
 }
 
 .node-you {
@@ -358,9 +358,9 @@
 }
 
 .legend-movie { background: var(--taste-cyan); }
-.legend-book { background: #e2b5ff; }
-.legend-music { background: #f0b4dc; }
-.legend-theme { background: #f4ce87; }
+.legend-book { background: var(--media-book); }
+.legend-music { background: var(--media-music); }
+.legend-theme { background: var(--lavender-hover); }
 
 .taste-detail {
   display: flex;
@@ -445,8 +445,8 @@
 }
 
 .connection-pulse {
-  background: #f4ce87;
-  box-shadow: 0 0 12px #f4ce8780;
+  background: var(--lavender-hover);
+  box-shadow: 0 0 12px var(--lavender-hover)80;
 }
 
 .taste-related-items { display: grid; width: 100%; gap: 8px; margin-top: 20px; }

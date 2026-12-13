@@ -1,0 +1,193 @@
+/* Keep the underlying layout. Color identifies media, feedback, and selection. */
+:root {
+  --bg: #101115;
+  --sidebar: #14151b;
+  --surface: #191b23;
+  --card: #1e212a;
+  --card-hover: #252936;
+  --border: #343744;
+  --border-hover: #555b70;
+  --text-primary: #f1f1f6;
+  --text-secondary: #bec1ce;
+  --text-muted: #a0a4b6;
+  --lavender: #bdaaff;
+  --lavender-hover: #d5c7ff;
+  --cyan: #85d9ea;
+  --media-film: #8bd9ed;
+  --media-tv: #b0bdff;
+  --media-book: #eac27f;
+  --media-music: #efabd2;
+  --media-game: #a4d9ab;
+  --media-podcast: #f2a991;
+  --state-success: #9fddb5;
+  --state-warning: #eac27f;
+  --state-error: #f2a5b1;
+  --layer-inset: #12141b;
+}
+
+[data-media="Movies"] { --media-accent: var(--media-film); }
+[data-media="TV"] { --media-accent: var(--media-tv); }
+[data-media="Books"] { --media-accent: var(--media-book); }
+[data-media="Music"] { --media-accent: var(--media-music); }
+[data-media="Games"] { --media-accent: var(--media-game); }
+[data-media="Podcasts"] { --media-accent: var(--media-podcast); }
+
+.app-shell :is(button, a, input, select, textarea, summary):focus-visible,
+body :is(.discover-proof, .connection-explorer) :is(button, a):focus-visible {
+  outline: 2px solid var(--lavender-hover);
+  outline-offset: 3px;
+}
+
+.app-shell .search-box:focus-within {
+  border-color: var(--lavender);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lavender) 18%, transparent);
+}
+.app-shell .search-box input:focus-visible { outline: none; }
+.app-shell .search-mode-toggle.active {
+  color: var(--media-film);
+  border-color: color-mix(in srgb, var(--media-film) 48%, var(--border));
+  background: color-mix(in srgb, var(--media-film) 12%, var(--surface));
+}
+
+.sidebar .nav-symbol[data-section="Discover"] { color: var(--media-film); }
+.sidebar .nav-symbol[data-section="Taste Map"] { color: var(--media-music); }
+.sidebar .nav-symbol[data-section="Library"] { color: var(--media-book); }
+.sidebar .nav-symbol[data-section="Collections"] { color: var(--media-game); }
+.sidebar .nav-symbol[data-section="Community"] { color: var(--media-podcast); }
+.sidebar .nav-symbol[data-section="ML Lab"] { color: var(--media-tv); }
+.sidebar .nav-item.active {
+  border-color: color-mix(in srgb, var(--lavender) 32%, var(--border));
+  background: color-mix(in srgb, var(--lavender) 13%, var(--sidebar));
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 var(--lavender);
+}
+
+.app-shell :is(.primary-button, .discover-save-primary) {
+  color: #171227;
+  background: var(--lavender);
+}
+.app-shell :is(.primary-button, .discover-save-primary):hover:not(:disabled) {
+  color: #171227;
+  background: var(--lavender-hover);
+}
+.app-shell :is(.themed-select-menu, .search-suggestions, .account-info-popover, .auth-dialog, .taste-setup-dialog),
+body .discover-proof,
+body .connection-explorer {
+  background: var(--surface);
+  border-color: var(--border-hover);
+}
+
+.discover-dashboard .discover-title-info h1 {
+  color: var(--text-primary);
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--media-accent) 12%, transparent);
+}
+.discover-dashboard .discover-metadata,
+.connection-item-heading .eyebrow {
+  color: var(--media-accent, var(--text-secondary));
+}
+.discover-dashboard .discover-connections {
+  background: var(--surface);
+  box-shadow: 0 6px 16px #07091136;
+}
+.discover-dashboard .discover-connections-heading h2 svg,
+.discover-dashboard .discover-relationship-arrow {
+  color: var(--media-accent, var(--media-film));
+}
+.discover-dashboard .discover-relationship {
+  background: var(--layer-inset);
+}
+.discover-dashboard .discover-relationship-featured {
+  background: color-mix(in srgb, var(--media-book) 8%, var(--layer-inset));
+  border-color: color-mix(in srgb, var(--media-book) 59%, var(--border));
+}
+.discover-dashboard .discover-relationship:hover {
+  border-color: var(--media-accent);
+  background: color-mix(in srgb, var(--media-accent) 12%, var(--layer-inset));
+}
+.discover-dashboard .discover-relationship-type {
+  color: var(--media-book);
+}
+.discover-dashboard .discover-poster,
+.discover-dashboard .discover-book-cover {
+  border-color: color-mix(in srgb, var(--media-accent, var(--lavender)) 30%, var(--border));
+  color: var(--media-accent, var(--lavender));
+}
+
+.app-shell .media-card .media-type {
+  color: var(--media-accent);
+  border-color: color-mix(in srgb, var(--media-accent) 58%, var(--layer-inset));
+  background: color-mix(in srgb, var(--media-accent) 12%, var(--layer-inset));
+  backdrop-filter: none;
+  font-weight: 700;
+}
+.app-shell .media-card .card-meta,
+:is(.collection-item-grid, .collection-catalog-grid) [data-media] > div > span,
+.connection-result-card[data-media] .connection-result small {
+  color: var(--media-accent);
+}
+.app-shell .media-card .save-button.is-saved {
+  color: var(--state-success);
+  border-color: var(--state-success);
+  background: color-mix(in srgb, var(--state-success) 13%, var(--layer-inset));
+}
+.app-shell .media-card .poster-wrap img { filter: none; }
+.app-shell .media-card:hover .poster-wrap img { transform: scale(1.024); }
+.app-shell .media-card:focus-within .poster-wrap,
+.app-shell .media-card:hover .poster-wrap { border-color: var(--media-accent); }
+.app-shell .category-tabs button.selected {
+  color: var(--media-accent, var(--lavender-hover));
+  border-color: color-mix(in srgb, var(--media-accent, var(--lavender)) 56%, var(--border));
+  background: color-mix(in srgb, var(--media-accent, var(--lavender)) 14%, var(--surface));
+}
+.app-shell .category-tabs button:hover:not(.selected) {
+  color: var(--media-accent, var(--text-primary));
+  border-color: var(--border-hover);
+}
+.connection-result-card[data-media] .connection-result-placeholder {
+  color: var(--media-accent);
+  background: color-mix(in srgb, var(--media-accent) 13%, var(--layer-inset));
+}
+
+.app-shell :is(.profile-panel, .settings-panel, .collection-list, .collection-detail,
+.collection-create-row, .community-profile-card, .library-import-panel, .library-activity-panel,
+.ml-chart-card, .ml-metrics-card, .taste-detail, .guide-card, .about-feature-card) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.app-shell :is(.community-hero, .info-hero, .about-hero, .contact-hero, .ml-lab-hero) {
+  --section-accent: var(--media-film);
+  background: linear-gradient(115deg, var(--surface), color-mix(in srgb, var(--section-accent) 10%, var(--surface)));
+  border-color: color-mix(in srgb, var(--section-accent) 27%, var(--border));
+}
+.app-shell .community-hero { --section-accent: var(--media-game); }
+.app-shell .about-hero { --section-accent: var(--media-book); }
+.app-shell .contact-hero { --section-accent: var(--media-music); }
+.app-shell :is(.community-hero, .info-hero, .about-hero, .contact-hero, .ml-lab-hero) h1 > span {
+  color: var(--section-accent);
+}
+.app-shell :is(.settings-panel, .profile-panel, .collection-detail-heading, .library-import-panel) .eyebrow {
+  color: var(--media-book);
+}
+.app-shell :is(.collection-notice, .shared-shelf-banner, .community-match-note) {
+  color: var(--state-success);
+  background: color-mix(in srgb, var(--state-success) 9%, var(--layer-inset));
+  border-color: color-mix(in srgb, var(--state-success) 35%, var(--border));
+}
+.app-shell :is(.account-feedback-error, .feedback-error, .ml-status-error) {
+  color: var(--state-error);
+  border-color: color-mix(in srgb, var(--state-error) 43%, var(--border));
+  background: color-mix(in srgb, var(--state-error) 10%, var(--layer-inset));
+}
+.app-shell .catalog-warning {
+  color: var(--state-warning);
+  border-color: color-mix(in srgb, var(--state-warning) 44%, var(--border));
+  background: color-mix(in srgb, var(--state-warning) 10%, var(--layer-inset));
+}
+.app-shell :is(.toast-success, .profile-feedback-mark.more) { --feedback-accent: var(--state-success); }
+.app-shell :is(.toast-error, .profile-feedback-mark.less) { --feedback-accent: var(--state-error); }
+.app-shell .toast-warning { --feedback-accent: var(--state-warning); }
+.app-shell .toast-info { --feedback-accent: var(--media-film); }
+.app-shell :is(.toast-icon, .profile-feedback-mark) {
+  color: var(--feedback-accent, var(--lavender));
+  background: color-mix(in srgb, var(--feedback-accent, var(--lavender)) 14%, var(--layer-inset));
+}
