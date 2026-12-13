@@ -1083,7 +1083,7 @@ function App() {
             navigate("Discover");
           }}
         >
-          <span className="brand-mark">t.</span>
+          <img className="brand-mark" src="/favicon.svg" width={36} height={36} alt="" />
           <span>
             TASTERA<span className="brand-dot">.</span>
           </span>
@@ -1310,7 +1310,7 @@ function App() {
                 <div className="about-media-node about-node-movie">FILM<span>Stories in motion</span></div>
                 <div className="about-media-node about-node-book">BOOK<span>Worlds in words</span></div>
                 <div className="about-media-node about-node-music">MUSIC<span>Feelings in sound</span></div>
-                <div className="about-visual-center">t<span>.</span></div>
+                <img className="about-visual-center" src="/favicon.svg" width={82} height={82} alt="" />
                 <span className="about-visual-connector about-connector-one" />
                 <span className="about-visual-connector about-connector-two" />
                 <span className="about-visual-connector about-connector-three" />
@@ -1389,7 +1389,7 @@ function App() {
             </div>
 
             <div className="about-project-footer">
-              <div className="about-project-mark">t<span>.</span></div>
+              <img className="about-project-mark" src="/favicon.svg" width={60} height={60} alt="" />
               <div className="about-project-copy"><span className="eyebrow">AN INDEPENDENT PROJECT</span><h2>Made for the curious.</h2><p>TASTERA is developed by Soumadip Karan. The source code, issues, and ongoing work are public. The aim is to make cross-media discovery more personal, more transparent, and more fun to explore.</p><div className="about-links"><a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">GitHub repository ↗</a><a href="https://github.com/souma888" target="_blank" rel="noreferrer">Developer profile ↗</a><a href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Share feedback ↗</a></div></div>
             </div>
             <div className="about-provider-credit"><span className="about-provider-mark">TMDB</span><p><strong>Movie data and images</strong><span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">The Movie Database ↗</a></div>
@@ -1404,12 +1404,8 @@ function App() {
                 <a className="contact-primary-cta" href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Send a message <span aria-hidden="true">↗</span></a>
                 <span className="contact-hero-footnote">Independent project · Built and improved with community feedback</span>
               </div>
-              <div className="contact-hero-art" aria-hidden="true">
-                <div className="contact-orbit contact-orbit-one" />
-                <div className="contact-orbit contact-orbit-two" />
-                <div className="contact-art-mark">t<span>.</span></div>
-                <div className="contact-art-note contact-art-note-one"><span>01</span> A good idea</div>
-                <div className="contact-art-note contact-art-note-two"><span>02</span> A better discovery</div>
+              <div className="contact-hero-art">
+                <img src="/images/contact-studio.jpg" alt="" />
               </div>
             </div>
             <div className="contact-section-heading">

@@ -191,3 +191,30 @@ body .connection-explorer {
   color: var(--feedback-accent, var(--lavender));
   background: color-mix(in srgb, var(--feedback-accent, var(--lavender)) 14%, var(--layer-inset));
 }
+
+/* Editorial art stays in the existing Community banner and Contact art slot. */
+.app-shell .community-hero {
+  background:
+    linear-gradient(90deg, #161920 4%, #161920ed 37%, #16192078 67%, #16192020 100%),
+    url("/images/community-record-shop.jpg") right center / cover no-repeat,
+    var(--surface);
+}
+.app-shell .community-hero p { color: var(--text-primary); }
+
+.brand > .brand-mark,
+.about-hero-visual > .about-visual-center,
+.about-project-footer > .about-project-mark {
+  display: block;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+@media (max-width: 650px) {
+  .app-shell .community-hero {
+    background:
+      linear-gradient(90deg, #161920f4, #161920ae 72%, #1619207a),
+      url("/images/community-record-shop.jpg") 69% center / cover no-repeat,
+      var(--surface);
+  }
+  .contact-hero-art { aspect-ratio: 16 / 9; }
+}

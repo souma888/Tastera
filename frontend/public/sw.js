@@ -1,4 +1,4 @@
-const CACHE = 'tastera-shell-v2';
+const CACHE = 'tastera-shell-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/images/arrival-feature.jpg', '/images/story-of-your-life-feature.jpg'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then(async (cache) => {

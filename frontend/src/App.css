@@ -2807,7 +2807,6 @@
 .community-notice { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; border:1px solid #b39aff44; border-radius:10px; color:var(--text-primary); background:#b39aff12; font-size:12px; }
 .community-notice button { border:0; color:var(--lavender); background:transparent; font-size:20px; cursor:pointer; }
 .community-hero { position: relative; overflow: hidden; margin: 18px 0 30px; padding: clamp(28px,5vw,60px); border: 1px solid var(--border); border-radius: 22px; background: radial-gradient(ellipse at 82% 42%,#60488c55,transparent 48%),linear-gradient(120deg,#17141c,#100e14 65%); }
-.community-hero::after { position:absolute; right:-28px; bottom:-100px; width:300px; height:300px; border:1px solid #b39aff18; border-radius:50%; content:""; box-shadow:0 0 0 38px #b39aff08,0 0 0 78px #b39aff06; }
 .community-hero h1 { position:relative; z-index:1; max-width:740px; margin:12px 0; font:500 clamp(36px,5vw,64px)/1.04 var(--font-heading); letter-spacing:-2px; }
 .community-hero h1 span { color:var(--lavender); }
 .community-hero p { position:relative; z-index:1; max-width:650px; color:var(--text-secondary); line-height:1.7; }
@@ -3118,16 +3117,23 @@
 .contact-primary-cta:hover { transform: translateY(-2px); border-color: #c8b5ff; }
 .contact-primary-cta span { color: var(--lavender); font-size: 17px; }
 .contact-hero-footnote { display: block; margin-top: 18px; color: var(--text-muted); font-size: 10px; letter-spacing: .035em; }
-.contact-hero-art { position: relative; display: grid; min-height: 250px; place-items: center; }
-.contact-orbit { position: absolute; width: min(27vw,300px); aspect-ratio: 1; border: 1px solid #b39aff25; border-radius: 50%; transform: rotate(-24deg) scaleY(.74); }
-.contact-orbit-one { box-shadow: 0 0 0 28px #b39aff05,0 0 0 56px #b39aff04; }
-.contact-orbit-two { width: min(19vw,210px); border-color: #b39aff55; transform: rotate(35deg) scaleY(.75); }
-.contact-art-mark { position: relative; z-index: 1; display: grid; width: 112px; height: 112px; place-items: center; border: 1px solid #c6b4ff55; border-radius: 32px; color: #1b1426; background: linear-gradient(145deg,#d1c1ff,#a786ff); box-shadow: 0 18px 60px #0005,0 0 55px #b39aff25; font: 800 64px/1 var(--font-heading); letter-spacing: -.08em; }
-.contact-art-mark span { color: #6c4caa; }
-.contact-art-note { position: absolute; z-index: 2; padding: 9px 12px; border: 1px solid #b39aff30; border-radius: 10px; color: #e7def9; background: #17131edb; font-size: 10px; box-shadow: 0 8px 24px #0003; backdrop-filter: blur(8px); }
-.contact-art-note span { margin-right: 8px; color: var(--lavender); font-weight: 700; }
-.contact-art-note-one { top: 18%; right: -2%; }
-.contact-art-note-two { bottom: 16%; left: -3%; }
+.contact-hero-art {
+  position: relative;
+  min-height: 250px;
+  aspect-ratio: 9 / 10;
+  overflow: hidden;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+  background: var(--sidebar);
+}
+.contact-hero-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+}
 .contact-section-heading { margin-bottom: 22px; }
 .contact-section-heading h2 { margin: 8px 0; font-size: clamp(23px,3vw,32px); letter-spacing: -.025em; }
 .contact-section-heading p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
@@ -3158,11 +3164,6 @@
   .contact-hero { grid-template-columns: minmax(0,1fr); gap: 12px; min-height: 0; margin-bottom: 38px; padding: 27px 23px 18px; border-radius: 22px; }
   .contact-hero h1 { max-width: 600px; font-size: clamp(36px,8vw,54px); }
   .contact-hero-art { min-height: 190px; margin: 0 0 4px; }
-  .contact-art-mark { width: 84px; height: 84px; border-radius: 25px; font-size: 49px; }
-  .contact-orbit { width: 210px; }
-  .contact-orbit-two { width: 150px; }
-  .contact-art-note-one { top: 8%; right: 2%; }
-  .contact-art-note-two { bottom: 8%; left: 2%; }
   .contact-grid-detailed { grid-template-columns: minmax(0,1fr); }
   .contact-grid-detailed .contact-card { min-height: 0; padding: 20px; }
   .contact-message-guide { grid-template-columns: 40px minmax(0,1fr); gap: 13px; padding: 19px; }
