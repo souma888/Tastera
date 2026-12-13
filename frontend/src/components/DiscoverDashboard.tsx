@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, RefreshCw, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { getCatalog, getMediaRelationships, type MediaRelationship } from "../services/catalogApi";
-import { editorialNote } from "../data/connectionEvidence";
+import { editorialNote, normalizeGenre, sharedCatalogGenres } from "../data/connectionEvidence";
 import { mediaItems } from "../data/media";
 import type { Media, MediaCategory } from "../types/media";
 import "./DiscoverDashboard.css";
@@ -79,6 +79,58 @@ export default function DiscoverDashboard({
   const isFeaturedFilm = isArrival(item);
   const saved = savedIds.includes(item.id);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshResult, setRefreshResult] = useState<{ id: string; reason: string } | null>(null);
+  const refreshedIds = useRef(new Set<string>());
+  const refreshRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => refreshRequest.current?.abort(), [item.id]);
+
+  async function refreshDiscover() {
+    if (refreshing) return;
+    const controller = new AbortController();
+    refreshRequest.current = controller;
+    setRefreshing(true);
+    setRefreshResult(null);
+    const genres = normalizeGenre(item.genre).slice(0, 3);
+    const filters = genres.flatMap((genre) => genre === "science fiction" ? ["Science Fiction", "Sci-Fi"] : [genre]);
+    try {
+      const pages = await Promise.allSettled([undefined, ...filters].map((genre) =>
+        getCatalog({ category: "Movies", genre, limit: genre ? 24 : 50 }, controller.signal),
+      ));
+      if (controller.signal.aborted) return;
+      const sourced = new Map(links.filter(({ item: related }) => related.category === "Movies")
+        .map((relationship) => [relationship.item.id, relationship]));
+      const catalogMovies = pages.flatMap((page) => page.status === "fulfilled" ? page.value.items : []);
+      const candidates = [...new Map([...mediaItems.filter((entry) => entry.category === "Movies"),
+        ...catalogMovies, ...[...sourced.values()].map(({ item: related }) => related)].map((entry) => [entry.id, entry])).values()]
+        .filter((entry) => entry.title.trim().toLowerCase() !== item.title.trim().toLowerCase())
+        .map((entry) => ({
+          entry, relationship: sourced.get(entry.id),
+          genre: sharedCatalogGenres(item, entry)[0],
+        }))
+        .sort((a, b) => Number(Boolean(b.relationship)) - Number(Boolean(a.relationship)) ||
+          Number(Boolean(b.genre)) - Number(Boolean(a.genre)) ||
+          (b.entry.popularity_score ?? 0) - (a.entry.popularity_score ?? 0));
+      const pick = candidates.find(({ entry }) => !refreshedIds.current.has(entry.id)) ?? candidates[0];
+      if (!pick) {
+        setRefreshResult({ id: item.id, reason: "There are no other films available right now." });
+        return;
+      }
+      refreshedIds.current.add(item.id);
+      if (refreshedIds.current.has(pick.entry.id)) refreshedIds.current.clear();
+      setRefreshResult({
+        id: pick.entry.id,
+        reason: pick.relationship
+          ? `Catalog connection to ${item.title}: ${pick.relationship.type.replace(/[_-]/g, " ")}.`
+          : pick.genre ? `Shares the ${pick.genre} catalog genre with ${item.title}.`
+            : catalogMovies.length ? "A popular film from the catalog." : "A film from the offline catalog.",
+      });
+      onSelect(pick.entry);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     void getCatalog({ category: "Movies", q: "Arrival", limit: 20 }, controller.signal)
@@ -117,6 +169,9 @@ export default function DiscoverDashboard({
         <button type="button" className="discover-outline-action discover-featured-cta" onClick={() => onFeaturedConnectionChange(true)}>
           <BookOpen size={16} aria-hidden="true" /> Try a connection
         </button>
+        <button type="button" className="discover-outline-action discover-refresh" onClick={() => void refreshDiscover()} disabled={refreshing}>
+          <RefreshCw size={16} aria-hidden="true" /> {refreshing ? "Finding a film…" : "Refresh Discover"}
+        </button>
       </header>
       <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
       <LazyMotion features={domAnimation}>
@@ -133,6 +188,7 @@ export default function DiscoverDashboard({
             <div className="discover-title-info">
               <h2 id="discover-title" tabIndex={-1}>{item.title}</h2>
               <p className="discover-metadata">{[mediaLabels[item.category], isFeaturedFilm ? "2016" : null, item.genre].filter(Boolean).join(" · ")}</p>
+              {refreshResult?.id === item.id && <p className="discover-metadata" role="status">{refreshResult.reason}</p>}
               <p className="discover-credit">{item.creator}</p>
               <p className="discover-description">{isFeaturedFilm
                 ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."

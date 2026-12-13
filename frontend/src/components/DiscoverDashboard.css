@@ -252,3 +252,4 @@
 @media (min-width: 651px) {
   .sidebar .navigation { min-height: 0; overflow-y: auto; align-content: start; }
 }
+.discover-intro .discover-refresh { margin: 10px 0 0 8px; }
