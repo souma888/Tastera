@@ -16,12 +16,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.alter_column(
-        "media_items",
-        "artwork_url",
-        existing_type=sa.Text(),
-        nullable=True,
-    )
+    with op.batch_alter_table("media_items") as table:
+        table.alter_column("artwork_url", existing_type=sa.Text(), nullable=True)
 
 
 def downgrade() -> None:
@@ -30,9 +26,5 @@ def downgrade() -> None:
         "'https://placehold.co/500x750/17121e/eee?text=No+Artwork' "
         "WHERE artwork_url IS NULL"
     )
-    op.alter_column(
-        "media_items",
-        "artwork_url",
-        existing_type=sa.Text(),
-        nullable=False,
-    )
+    with op.batch_alter_table("media_items") as table:
+        table.alter_column("artwork_url", existing_type=sa.Text(), nullable=False)

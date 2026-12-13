@@ -329,3 +329,10 @@ minimum cohort is unavailable.
 - Keep business logic in services rather than route handlers.
 - Add tests with each endpoint.
 - Never commit secrets or production environment files.
+
+
+## Deployment health
+
+`GET /health` confirms that the HTTP process is running. `GET /ready` returns HTTP 200 only when the database is reachable and the Alembic revision matches the application head. Configure the host’s readiness check to call `/ready`.
+
+When `TASTERA_DATABASE_URL` is set, startup runs Alembic before serving and fails if migration fails. Local development with the default SQLite URL uses the explicit migration and seed commands above.

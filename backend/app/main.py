@@ -3,14 +3,17 @@
 from contextlib import asynccontextmanager
 import logging
 from os import getenv
-import os
+from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.ai import router as ai_router
@@ -19,28 +22,26 @@ from app.api.v1.media import router as media_router
 from app.api.v1.recommendations import router as recommendations_router
 from app.api.v1.saved import router as saved_router
 from app.api.v1.social import router as social_router
+from app.core.database import engine
 from app.core.rate_limit import limiter
 
 logger = logging.getLogger("tastera")
 
 
+def migration_config() -> Config:
+    backend_dir = Path(__file__).resolve().parents[1]
+    config = Config(str(backend_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_dir / "alembic"))
+    return config
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Run pending Alembic database migrations on startup so the DB is always in sync."""
-    db_url = getenv("TASTERA_DATABASE_URL", "")
-    if db_url:
-        try:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            ini_file = os.path.join(base_dir, "alembic.ini")
-            if os.path.exists(ini_file):
-                alembic_cfg = Config(ini_file)
-                alembic_cfg.set_main_option("script_location", os.path.join(base_dir, "alembic"))
-                command.upgrade(alembic_cfg, "head")
-                logger.info("Database schema is up to date (alembic head).")
-        except Exception as exc:
-            logger.warning("Database auto-migration skipped or failed: %s", exc)
+    """Apply pending migrations before serving on a configured database."""
+    if getenv("TASTERA_DATABASE_URL"):
+        command.upgrade(migration_config(), "head")
+        logger.info("Database schema is up to date.")
     yield
-
 
 app = FastAPI(
     title="TASTERA API",
@@ -81,3 +82,17 @@ app.include_router(social_router, prefix="/api/v1")
 def health_check() -> dict[str, str]:
     """Return a lightweight service health response."""
     return {"status": "ok", "service": "tastera-api"}
+
+
+@app.get("/ready", tags=["health"])
+def readiness_check() -> dict[str, str]:
+    """Check that the database is reachable and the schema is at Alembic head."""
+    expected = set(ScriptDirectory.from_config(migration_config()).get_heads())
+    try:
+        with engine.connect() as connection:
+            current = set(MigrationContext.configure(connection).get_current_heads())
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable.") from None
+    if current != expected:
+        raise HTTPException(status_code=503, detail="Database schema is not ready.")
+    return {"status": "ready", "service": "tastera-api"}

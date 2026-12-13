@@ -41,6 +41,7 @@ def list_media(
     language: str | None,
     page: int,
     limit: int,
+    genre: str | None = None,
 ) -> MediaPage:
     """Return a deterministic filtered page from the catalog database."""
 
@@ -56,6 +57,9 @@ def list_media(
         statement = statement.where(MediaItemRecord.category == category.value)
     if language:
         statement = statement.where(func.lower(MediaItemRecord.language) == language.strip().lower())
+
+    if genre:
+        statement = statement.where(func.lower(MediaItemRecord.primary_genre) == genre.strip().lower())
 
     if query:
         pattern = f"%{query.strip()}%"

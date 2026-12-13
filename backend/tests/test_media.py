@@ -106,3 +106,13 @@ def test_get_missing_media_returns_not_found(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Media item not found."}
+
+
+def test_genre_filter_runs_before_pagination(client: TestClient) -> None:
+    response = client.get("/api/v1/media", params={"genre": "science fiction", "limit": 1})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert response.json()["total_pages"] == 2
+    assert len(response.json()["items"]) == 1
+    assert client.get("/api/v1/media", params={"genre": "jazz"}).json()["total"] == 0
