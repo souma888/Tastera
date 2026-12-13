@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { getCatalog, getMediaRelationships, type MediaRelationship } from "../services/catalogApi";
+import { editorialNote } from "../data/connectionEvidence";
 import { mediaItems } from "../data/media";
 import type { Media, MediaCategory } from "../types/media";
 import "./DiscoverDashboard.css";
@@ -135,7 +136,7 @@ export default function DiscoverDashboard({
               <p className="discover-credit">{item.creator}</p>
               <p className="discover-description">{isFeaturedFilm
                 ? "A linguist is asked to communicate with extraterrestrial visitors. As she learns their language, her experience of time begins to change."
-                : item.description || item.connection}</p>
+                : item.description || editorialNote(item)}</p>
               <div className="discover-title-actions">
                 {item.watch_url && <a className="primary-button" href={item.watch_url} target="_blank" rel="noreferrer">
                   <Play size={16} aria-hidden="true" /> Watch options{item.provider_region ? ` (${item.provider_region})` : ""}

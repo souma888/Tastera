@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCanonicalCreator, getCatalog, getMediaRelationships, getSemanticCatalog, type MediaRelationship } from "../services/catalogApi";
 import { explainConnection, type ConnectionExplanation } from "../services/aiApi";
+import { editorialNote, normalizeGenre, sharedCatalogGenres } from "../data/connectionEvidence";
 import type { Media } from "../types/media";
 import "./ConnectionExplorer.css";
 
@@ -28,19 +29,13 @@ const editorialThemes = [
   "reality", "intelligence", "emotion", "intimacy", "wonder", "community", "music",
 ];
 
-function normalizeGenre(value: string) {
-  const cleaned = value.toLowerCase().replace(/\bsci[ -]?fi\b/g, "science fiction").trim();
-  return cleaned.split(/[,;|/]/).map((part) => part.trim()).filter(Boolean);
-}
-
 function creatorKey(value: string) {
   return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 function editorialText(item: Media) {
-  const source = `${item.source ?? ""} ${item.connection}`.toLowerCase();
-  if (/imported from|not been reviewed|not reviewed|core metadata/.test(source)) return "";
-  return `${item.connection} ${item.description ?? ""}`.toLowerCase();
+  const note = editorialNote(item);
+  return note.toLowerCase();
 }
 
 function findEvidence(source: Media, candidate: Media, activeIds: Set<string>): LinkEvidence[] {
@@ -48,7 +43,7 @@ function findEvidence(source: Media, candidate: Media, activeIds: Set<string>): 
   if (creatorKey(source.creator) && creatorKey(source.creator) === creatorKey(candidate.creator)) {
     evidence.push({ label: "Shared creator", detail: `Both are credited to ${candidate.creator}.`, strength: 5 });
   }
-  const commonGenres = normalizeGenre(source.genre).filter((genre) => normalizeGenre(candidate.genre).includes(genre));
+  const commonGenres = sharedCatalogGenres(source, candidate);
   commonGenres.forEach((genre) => evidence.push({ label: "Shared catalog genre", detail: `Both catalog records are tagged ${genre}.`, strength: 4 }));
 
   const sourceNotes = editorialText(source);

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { editorialNote, sharedCatalogGenres } from "../data/connectionEvidence";
 import type { MediaCardProps } from "../types/media";
 import LibraryItemControls from "./LibraryItemControls";
 
@@ -53,6 +54,7 @@ export default function MediaCard({
   isSaved,
   onToggleSaved,
   recommendationReason,
+  connectionReference,
   recommendationFeedback,
   feedbackBusy = false,
   onRecommendationFeedback,
@@ -76,6 +78,14 @@ export default function MediaCard({
       ? "Genre not provided"
       : item.genre;
   const metadataDate = item.updated_at ? formatMetadataDate(item.updated_at) : null;
+
+  const sharedGenre = connectionReference && connectionReference.id !== item.id && connectionReference.category !== item.category
+    ? sharedCatalogGenres(connectionReference, item)[0]
+    : undefined;
+  const reason = recommendationReason || (sharedGenre
+    ? `Shares the ${sharedGenre} catalog genre with ${connectionReference?.title}.`
+    : "");
+  const note = reason ? "" : editorialNote(item);
 
   return (
     <article className="media-card" data-media={item.category}>
@@ -143,10 +153,10 @@ export default function MediaCard({
       </p>
       {item.watch_url && <a className="where-to-watch-link" href={item.watch_url} target="_blank" rel="noreferrer" aria-label={`View watch options for ${item.title}${item.provider_region ? ` in ${formatProviderRegion(item.provider_region)}` : ""} (TMDb)`}>View watch options{item.provider_region ? ` · ${formatProviderRegion(item.provider_region)}` : ""} ↗</a>}
       {item.source && item.updated_at && <p className="media-data-freshness"><span>{item.source}</span><span>{metadataDate ? `Updated ${metadataDate}` : "Metadata date unavailable"}</span></p>}
-      <p className="recommendation-reason">
-        <span>WHY IT CONNECTS</span>
-        {recommendationReason ?? item.connection}
-      </p>
+      {(reason || note) && <p className="recommendation-reason">
+        <span>{reason ? "WHY IT CONNECTS" : "CATALOG NOTE"}</span>
+        {reason || note}
+      </p>}
       {onExplore && <button type="button" className="media-explore-link" onClick={() => onExplore(item)}>{exploreLabel} <span aria-hidden="true">↗</span></button>}
       {onRecommendationFeedback && (
         <div

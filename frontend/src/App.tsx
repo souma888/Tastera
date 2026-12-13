@@ -1967,6 +1967,7 @@ function App() {
                       onToggleSaved={toggleSaved}
                       onExplore={activePage === "Discover" ? selectDashboardItem : setSelectedSearchItem}
                       exploreLabel={activePage === "Discover" ? "View details" : undefined}
+                      connectionReference={activePage === "Discover" ? dashboardItem ?? mediaItems.find((entry) => entry.id === "arrival") : undefined}
                       onOpenCreator={setSelectedCreator}
                       onArtworkUnavailable={(id) => setUnavailableMusicArtwork((current) => current.includes(id) ? current : [...current, id])}
                       libraryItem={activePage === "Library" ? savedItems.find((savedItem) => savedItem.id === item.id) : undefined}

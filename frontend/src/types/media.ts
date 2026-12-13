@@ -77,6 +77,7 @@ export interface MediaCardProps {
   isSaved: boolean;
   onToggleSaved: (id: string) => void;
   recommendationReason?: string;
+  connectionReference?: Media;
   recommendationFeedback?: "more" | "less" | null;
   feedbackBusy?: boolean;
   onRecommendationFeedback?: (id: string, feedback: "more" | "less" | null) => void;
