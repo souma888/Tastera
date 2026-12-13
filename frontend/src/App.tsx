@@ -1235,9 +1235,9 @@ function App() {
         ) : activePage === "Guide" ? (
           <section className="info-page guide-page" aria-labelledby="guide-heading">
             <div className="info-hero">
-              <span className="eyebrow">TASTERA FIELD GUIDE · START HERE</span>
-              <h1 id="guide-heading">A little map to <span>your next favorite.</span></h1>
-              <p>Browse movies, books, and albums in one place. Search, save favorites, trace catalog-backed connections, and follow creators across the media they make. The panels below use real artwork from Tastera’s catalog.</p>
+              <span className="eyebrow">TASTERA FIELD GUIDE</span>
+              <h1 id="guide-heading">How to use Tastera</h1>
+              <p>Search for a title, see what connects it to another work, and save what you want to come back to.</p>
             </div>
             <div className="guide-grid guide-detailed-grid">
               <article className="guide-card">
@@ -1297,23 +1297,17 @@ function App() {
             <div className="about-hero">
               <div className="about-hero-copy">
                 <span className="eyebrow">THE STORY BEHIND TASTERA</span>
-                <h1 id="about-heading">Your next favourite thing might be in <span>another world.</span></h1>
-                <p>TASTERA is an independent cross-media discovery project built around one idea: the things we love rarely fit into a single category. A film can lead to a novel, a novel to an album, and one shared feeling can connect them all.</p>
+                <h1 id="about-heading">The stories that <span>connect.</span></h1>
+                <p>Tastera is an independent project for finding connections across films, books, and music. Start with something you know and see what it leads to.</p>
                 <div className="about-hero-actions">
                   <button type="button" className="primary-button" onClick={() => openGuideFeature("Discover")}>Explore TASTERA <span>↗</span></button>
                   <a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">Explore the open-source project ↗</a>
                 </div>
               </div>
               <div className="about-hero-visual" aria-hidden="true">
-                <div className="about-visual-orbit about-visual-orbit-a" />
-                <div className="about-visual-orbit about-visual-orbit-b" />
-                <div className="about-media-node about-node-movie">FILM<span>Stories in motion</span></div>
-                <div className="about-media-node about-node-book">BOOK<span>Worlds in words</span></div>
-                <div className="about-media-node about-node-music">MUSIC<span>Feelings in sound</span></div>
-                <img className="about-visual-center" src="/favicon.svg" width={82} height={82} alt="" />
-                <span className="about-visual-connector about-connector-one" />
-                <span className="about-visual-connector about-connector-two" />
-                <span className="about-visual-connector about-connector-three" />
+                <img src="/images/arrival-feature.jpg" alt="" />
+                <img src="/images/story-of-your-life-feature.jpg" alt="" />
+                <img src="/images/hero-music-studio.png" alt="" />
               </div>
             </div>
 

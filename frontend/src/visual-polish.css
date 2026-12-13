@@ -202,7 +202,6 @@ body .connection-explorer {
 .app-shell .community-hero p { color: var(--text-primary); }
 
 .brand > .brand-mark,
-.about-hero-visual > .about-visual-center,
 .about-project-footer > .about-project-mark {
   display: block;
   flex-shrink: 0;
@@ -217,4 +216,29 @@ body .connection-explorer {
       var(--surface);
   }
   .contact-hero-art { aspect-ratio: 16 / 9; }
+}
+
+.app-shell .guide-page .info-hero {
+  max-width: none;
+  padding: clamp(23px, 4vw, 48px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(90deg, #161920 12%, #161920ec 43%, #16192065 100%),
+    url("/images/hero-book-world.png") right 54% / cover no-repeat,
+    var(--surface);
+}
+.app-shell .guide-page .info-hero > p {
+  max-width: 48ch;
+  margin-bottom: 0;
+  color: var(--text-primary);
+}
+
+@media (max-width: 650px) {
+  .app-shell .guide-page .info-hero {
+    background:
+      linear-gradient(90deg, #161920f2, #161920a6),
+      url("/images/hero-book-world.png") 66% center / cover no-repeat,
+      var(--surface);
+  }
 }
