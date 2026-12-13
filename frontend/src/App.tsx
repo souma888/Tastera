@@ -1218,7 +1218,7 @@ function App() {
               <div className="about-hero-visual" aria-hidden="true">
                 <img src="/images/arrival-feature.jpg" alt="" />
                 <img src="/images/story-of-your-life-feature.jpg" alt="" />
-                <img src="/images/hero-music-studio.png" alt="" />
+                <img src="/images/hero-music-studio.webp" alt="" />
               </div>
             </div>
 

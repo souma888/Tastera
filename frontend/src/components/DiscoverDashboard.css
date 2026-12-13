@@ -205,7 +205,7 @@
 
 /* Original Discover artwork, kept behind the dashboard's existing grid. */
 .discover-workspace {
-  --discover-backdrop: url("/images/hero-icy-world.png");
+  --discover-backdrop: url("/images/hero-icy-world.webp");
   --discover-backdrop-position: 66% 52%;
   position: relative;
   isolation: isolate;
@@ -213,12 +213,12 @@
 
 .discover-workspace[data-media="Music"],
 .discover-workspace[data-media="Podcasts"] {
-  --discover-backdrop: url("/images/hero-music-studio.png");
+  --discover-backdrop: url("/images/hero-music-studio.webp");
   --discover-backdrop-position: 70% 57%;
 }
 
 .discover-workspace[data-media="Books"] {
-  --discover-backdrop: url("/images/hero-book-world.png");
+  --discover-backdrop: url("/images/hero-book-world.webp");
   --discover-backdrop-position: 68% 54%;
 }
 
@@ -285,6 +285,6 @@
 .discover-feature-arrow { justify-content: center; min-width: 36px; }
 
 .discover-workspace[data-feature="interstellar"] {
-  --discover-backdrop: url("/images/hero-music-shore.png");
+  --discover-backdrop: url("/images/hero-music-shore.webp");
   --discover-backdrop-position: 70% 55%;
 }
