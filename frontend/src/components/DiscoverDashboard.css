@@ -190,3 +190,49 @@
   width: 100%;
   aspect-ratio: 4 / 3;
 }
+
+/* Original Discover artwork, kept behind the dashboard's existing grid. */
+.discover-workspace {
+  --discover-backdrop: url("/images/hero-icy-world.png");
+  --discover-backdrop-position: 66% 52%;
+  position: relative;
+  isolation: isolate;
+}
+
+.discover-workspace[data-media="Music"],
+.discover-workspace[data-media="Podcasts"] {
+  --discover-backdrop: url("/images/hero-music-studio.png");
+  --discover-backdrop-position: 70% 57%;
+}
+
+.discover-workspace[data-media="Books"] {
+  --discover-backdrop: url("/images/hero-book-world.png");
+  --discover-backdrop-position: 68% 54%;
+}
+
+.discover-workspace::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(90deg, #101115e0 0%, #101115ac 34%, #10111580 60%, #10111540 100%),
+    linear-gradient(0deg, #101115a6, transparent 26%, transparent 76%, #10111592),
+    var(--discover-backdrop) var(--discover-backdrop-position) / cover no-repeat;
+  opacity: .68;
+  pointer-events: none;
+  content: "";
+}
+
+.discover-dashboard .discover-workspace .discover-connections {
+  background: color-mix(in srgb, var(--surface) 89%, transparent);
+}
+
+@media (max-width: 1000px) {
+  .discover-workspace::before {
+    background:
+      linear-gradient(90deg, #101115f2 0%, #101115be 55%, #1011159c 100%),
+      linear-gradient(0deg, var(--bg), transparent 60%),
+      var(--discover-backdrop) var(--discover-backdrop-position) / cover no-repeat;
+  }
+}

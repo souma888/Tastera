@@ -90,6 +90,7 @@ export default function DiscoverDashboard({
         <m.div
           className="discover-workspace"
           id="discover-workspace"
+          data-media={item.category}
           initial={reduceMotion ? false : { opacity: 0, y: 7 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: "easeOut" }}
