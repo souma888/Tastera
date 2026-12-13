@@ -253,19 +253,10 @@
   .sidebar .navigation { min-height: 0; overflow-y: auto; align-content: start; }
 }
 
-.discover-feature-nav {
+.discover-feature-controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  padding: 8px 0;
-  color: var(--text-secondary);
-  font-size: 12px;
 }
-
-.discover-feature-nav span { margin-right: auto; }
-.discover-feature-nav button { min-width: 44px; justify-content: center; }
 
 .discover-workspace[data-feature="interstellar"] {
   --discover-backdrop: url("/images/hero-music-shore.png");

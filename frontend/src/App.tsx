@@ -1,8 +1,8 @@
 import { sharedCatalogGenres } from "./data/connectionEvidence";
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Home, Map as MapIcon, BookMarked, LayoutGrid, Users, CircleUser,
-  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, Search, Link2,
+  FlaskConical, Settings as SettingsIcon, HelpCircle, Info, Mail, Search,
 } from "lucide-react";
 import MediaCard from "./components/MediaCard";
 import TasteSetup, { type TastePreferences } from "./components/TasteSetup";
@@ -635,6 +635,7 @@ function App() {
     recommendationContext.current = { catalog: recommendationCatalog, feedbackItems: recommendationFeedbackItems };
   }, [recommendationCatalog, recommendationFeedbackItems]);
 
+  const [discoverPickOffset, setDiscoverPickOffset] = useState(0);
   const visibleMedia = useMemo(() => {
     const query = search.trim().toLowerCase();
     const source = activePage === "Library" ? savedItems : catalog;
@@ -660,7 +661,7 @@ function App() {
 
     const reference = dashboardItem ?? mediaItems.find((item) => item.id === "arrival");
     if (!reference) return matching;
-    return matching
+    const ranked = matching
       .map((item) => ({
         item,
         connectedMovie: item.category === "Movies" && item.title !== reference.title &&
@@ -669,7 +670,10 @@ function App() {
       .sort((left, right) => Number(right.connectedMovie) - Number(left.connectedMovie) ||
         (right.connectedMovie ? (right.item.popularity_score ?? 0) - (left.item.popularity_score ?? 0) : 0))
       .map(({ item }) => item);
-  }, [activePage, activeDiscoveryPrompt, catalog, category, dashboardItem, genreFilter, languageFilter, savedItems, search, searchMode]);
+    if (totalPages > 1 && !catalogError) return ranked;
+    const offset = ranked.length ? discoverPickOffset % ranked.length : 0;
+    return [...ranked.slice(offset), ...ranked.slice(0, offset)];
+  }, [activePage, activeDiscoveryPrompt, catalog, catalogError, category, dashboardItem, discoverPickOffset, genreFilter, languageFilter, savedItems, search, searchMode, totalPages]);
 
   const tasteSetupComplete = tastePreferences.favoriteIds.length + tastePreferences.favoriteArtists.length + tastePreferences.genres.length + tastePreferences.moods.length > 0;
   const showTasteSetup = isTasteSetupOpen ||
@@ -970,8 +974,8 @@ function App() {
 
         <nav className="navigation" aria-label="Main navigation">
           {navigationItems.filter(([label]) => account || (label !== "Community" && label !== "ML Lab")).map(([label, Icon]) => (
-            <Fragment key={label}>
             <button
+              key={label}
               type="button"
               className={`nav-item ${activePage === label ? "active" : ""}`}
               aria-current={activePage === label ? "page" : undefined}
@@ -983,14 +987,6 @@ function App() {
                 <span className="saved-count">{saved.length}</span>
               )}
             </button>
-            {label === "Discover" && <button type="button" className="nav-item" onClick={() => {
-              navigate("Discover");
-              setDashboardItem(null);
-              changeFeaturedConnection(true);
-            }}>
-              <span className="nav-symbol"><Link2 size={16} aria-hidden="true" /></span>Connections
-            </button>}
-            </Fragment>
           ))}
           {!account && (
             <details className="guest-nav-more">
@@ -1877,12 +1873,18 @@ function App() {
                       .toString()
                       .padStart(2, "0")} ITEMS
                   </span>
-                  {activePage === "Discover" && !search.trim() && totalPages > 1 && !catalogError && (
+                  {activePage === "Discover" && !search.trim() && (
                     <button
                       type="button"
                       className="refresh-button"
-                      disabled={isCatalogLoading}
-                      onClick={() => setPageNumber((page) => page >= totalPages ? 1 : page + 1)}
+                      disabled={isCatalogLoading || (totalPages <= 1 && visibleMedia.length < 2)}
+                      onClick={() => {
+                        if (totalPages > 1 && !catalogError) {
+                          setPageNumber((page) => page >= totalPages ? 1 : page + 1);
+                        } else {
+                          setDiscoverPickOffset((offset) => offset + 1);
+                        }
+                      }}
                     >
                       <span aria-hidden="true">↻</span>
                       {isCatalogLoading ? "Loading…" : "Refresh picks"}

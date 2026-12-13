@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Play, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Pause, Play, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -76,7 +76,7 @@ interface DashboardProps {
   selected: Media | null;
   savedIds: string[];
   savingIds: string[];
-  onSelect: (item: Media | null) => void;
+  onSelect: (item: Media) => void;
   onSave: (id: string) => void;
   onExplore: (item: Media) => void;
   controls: ReactNode;
@@ -89,6 +89,9 @@ export default function DiscoverDashboard({
 }: DashboardProps) {
   const reduceMotion = useReducedMotion();
   const [featureIndex, setFeatureIndex] = useState(0);
+  const [pausePreference, setPausePreference] = useState<boolean | null>(null);
+  const [heroFocused, setHeroFocused] = useState(false);
+  const paused = pausePreference ?? Boolean(reduceMotion);
   const feature = reviewedConnections[featureIndex];
   const seed = mediaItems.find(({ id }) => id === feature.id) ?? arrivalSeed;
   const [reviewedIndex, setReviewedIndex] = useState(0);
@@ -103,12 +106,13 @@ export default function DiscoverDashboard({
   const isFeaturedFilm = isArrival(item);
   const saved = savedIds.includes(item.id);
 
-  function moveFeature(direction: number) {
-    const next = (featureIndex + direction + reviewedConnections.length) % reviewedConnections.length;
-    setFeatureIndex(next);
-    setReviewedIndex(next);
-    onSelect(null);
-  }
+  useEffect(() => {
+    if (paused || selected || featuredConnectionOpen || heroFocused) return;
+    const timer = window.setInterval(() => {
+      setFeatureIndex((index) => (index + 1) % reviewedConnections.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [featuredConnectionOpen, heroFocused, paused, selected]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,17 +158,24 @@ export default function DiscoverDashboard({
         </button>
       </header>
       <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
-      <div className="discover-feature-nav" aria-label="Featured connections">
-        <span aria-live="polite">{selected ? "Catalog highlight" : `Featured connection ${featureIndex + 1} of ${reviewedConnections.length}`}</span>
-        <button type="button" className="discover-outline-action" aria-label="Previous featured connection" onClick={() => moveFeature(-1)}><ArrowLeft size={16} aria-hidden="true" /></button>
-        <button type="button" className="discover-outline-action" aria-label="Next featured connection" onClick={() => moveFeature(1)}><ArrowRight size={16} aria-hidden="true" /></button>
-      </div>
+      {!selected && (
+        <div className="discover-feature-controls">
+          <button type="button" className="discover-text-action" onClick={() => setPausePreference(!paused)}>
+            {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+            {paused ? "Resume rotation" : "Pause rotation"}
+          </button>
+        </div>
+      )}
       <LazyMotion features={domAnimation}>
         <m.div
           key={selected?.id ?? feature.id}
           className="discover-workspace"
           data-feature={showFeature ? heroConnection.id : undefined}
           id="discover-workspace"
+          onFocusCapture={() => setHeroFocused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setHeroFocused(false);
+          }}
           data-media={item.category}
           initial={reduceMotion ? false : { opacity: 0, y: 7 }}
           animate={{ opacity: 1, y: 0 }}

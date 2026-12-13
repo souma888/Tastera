@@ -23,11 +23,6 @@ test("the mobile launch connection works without the API", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/v1/**", (route) => route.abort());
   await page.goto("/");
-  await page.getByRole("button", { name: "Next featured connection" }).click();
-  await expect(page.locator("#discover-title")).toHaveText("Dune");
-  await expect(page.getByRole("button", { name: /Verified adaptation Dune/ })).toBeVisible();
-  await page.getByRole("button", { name: "Previous featured connection" }).click();
-  await expect(page.locator("#discover-title")).toHaveText("Arrival");
   await page.getByRole("button", { name: "Try a connection" }).click();
   await expect(page.getByRole("dialog")).toContainText("Ted Chiang");
   await expect(page).toHaveURL(/#arrival-adaptation$/);
@@ -35,6 +30,22 @@ test("the mobile launch connection works without the API", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto("/#arrival-adaptation");
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("the Discover hero rotates until paused", async ({ page }) => {
+  await page.clock.install();
+  await page.route("**/api/v1/**", (route) => route.abort());
+  await page.goto("/");
+  const title = page.locator("#discover-title");
+  await expect(title).toHaveText("Arrival");
+  await page.clock.runFor(5000);
+  await expect(title).toHaveText("Dune");
+  await page.getByRole("button", { name: "Pause rotation" }).click();
+  await page.clock.runFor(6000);
+  await expect(title).toHaveText("Dune");
+  await page.getByRole("button", { name: "Resume rotation" }).click();
+  await page.clock.runFor(5000);
+  await expect(title).toHaveText("Interstellar");
 });
 
 test("guest search reaches a connection and Back returns to the same result", async ({ page }) => {
