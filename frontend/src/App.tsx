@@ -1828,6 +1828,115 @@ function App() {
               />
             )}
 
+            {activePage === "Discover" && (
+              <section className="for-you-section" aria-labelledby="for-you-heading">
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">{account ? "YOUR TASTE, YOUR NEXT PICKS" : "START PERSONALIZING BEFORE YOU SAVE"}</span>
+                    <h2 id="for-you-heading">For you.</h2>
+                  </div>
+                  <div className="for-you-actions">
+                    <button type="button" className="taste-preferences-button" onClick={surpriseMe} disabled={!catalog.some((item) => !savedItems.some((savedItem) => savedItem.id === item.id))}>Surprise me</button>
+                    {account && (
+                      <span className="result-count">
+                        {recommendations.length > 0
+                          ? `${recommendations.length} OF ${recommendationTotal} PICKS`
+                          : "PERSONALIZED PICKS"}
+                      </span>
+                    )}
+                    <button type="button" className="taste-preferences-button" onClick={() => setIsTasteSetupOpen(true)}>
+                      {tasteSetupComplete ? "Edit my tastes" : "Set up my taste"}
+                    </button>
+                    {account && (
+                      <button
+                        type="button"
+                        className="refresh-button"
+                        onClick={refreshRecommendations}
+                        disabled={isRecommendationsLoading || recommendationNextOffset === null}
+                        title={recommendationNextOffset === null ? "You’ve seen all current picks." : "Load the next batch of recommendations"}
+                      >
+                        <span aria-hidden="true">↻</span>
+                        {isRecommendationsLoading ? "Loading…" : "Refresh picks"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {!account ? (
+                  tasteSetupComplete ? (
+                    <>
+                      <p className="for-you-message">Your first picks are based on the favorites, artists, genres, and moods you chose. Sign in to save items and keep your taste across devices.</p>
+                      <div className="media-grid recommendation-grid">
+                        {guestRecommendations.map((recommendation) => <MediaCard key={recommendation.item.id} item={recommendation.item} isSaved={false} onToggleSaved={toggleSaved} recommendationReason={recommendation.reason} onExplore={setSelectedSearchItem} onOpenCreator={setSelectedCreator} />)}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="for-you-empty taste-onboarding-cta">
+                      <div><strong>Start with what you already love.</strong><p>Pick favorite films, books, artists, genres, and moods to get a first recommendation batch before you save anything.</p></div>
+                      <button type="button" className="primary-button" onClick={() => setIsTasteSetupOpen(true)}>Choose my tastes <span>↗</span></button>
+                    </div>
+                  )
+                ) : isCheckingAccount || isRecommendationsLoading ? (
+                  <div className="catalog-loading" role="status">Finding your next favorites…</div>
+                ) : recommendations.length > 0 ? (
+                  <>
+                    <p className="for-you-message">{recommendationMessage}</p>
+                    {feedbackActionError && (
+                      <p className="feedback-error" role="alert">{feedbackActionError}</p>
+                    )}
+                    <div className="media-grid recommendation-grid">
+                      {recommendations.map(({ item, reason, feedback }) => (
+                        <MediaCard
+                          key={item.id}
+                          item={item}
+                          isSaved={saved.includes(item.id)}
+                          onToggleSaved={toggleSaved}
+                          onExplore={setSelectedSearchItem}
+                          onOpenCreator={setSelectedCreator}
+                          recommendationReason={reason}
+                          recommendationFeedback={feedback}
+                          feedbackBusy={feedbackBusyIds.includes(item.id)}
+                          onRecommendationFeedback={updateRecommendationFeedback}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="for-you-empty">
+                    {feedbackActionError && (
+                      <p className="feedback-error" role="alert">{feedbackActionError}</p>
+                    )}
+                    <p>{recommendationMessage || "Save a few items or set up your taste to get personalized picks."}</p>
+                    <button type="button" className="text-button" onClick={() => setIsTasteSetupOpen(true)}>Set up your taste →</button>
+                    <button type="button" className="text-button" onClick={() => navigate("Library")}>
+                      Go to your Library →
+                    </button>
+                  </div>
+                )}
+                {recommendationFeedbackItems.length > 0 && (
+                  <div className="feedback-history">
+                    <span className="eyebrow">YOUR FEEDBACK</span>
+                    <ul>
+                      {recommendationFeedbackItems.map(({ item, feedback }) => (
+                        <li key={item.id}>
+                          <span>
+                            <strong>{item.title}</strong>
+                            <small>{feedback === "more" ? "More like this" : "Not for me"}</small>
+                          </span>
+                          <button
+                            type="button"
+                            disabled={feedbackBusyIds.includes(item.id)}
+                            onClick={() => updateRecommendationFeedback(item.id, null)}
+                          >
+                            Undo
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
+
             <section className="discovery-section" id="discovery">
               {(catalogError || activePage === "Library") && (
                 <div
@@ -2068,117 +2177,6 @@ function App() {
                 </nav>
               )}
             </section>
-            {activePage === "Discover" && (
-              <details className="discover-personalization">
-                <summary>For you</summary>
-                <section className="for-you-section" aria-labelledby="for-you-heading">
-                <div className="section-heading">
-                  <div>
-                    <span className="eyebrow">{account ? "YOUR TASTE, YOUR NEXT PICKS" : "START PERSONALIZING BEFORE YOU SAVE"}</span>
-                    <h2 id="for-you-heading">For you.</h2>
-                  </div>
-                  <div className="for-you-actions">
-                    <button type="button" className="taste-preferences-button" onClick={surpriseMe} disabled={!catalog.some((item) => !savedItems.some((savedItem) => savedItem.id === item.id))}>Surprise me</button>
-                    {account && (
-                      <span className="result-count">
-                        {recommendations.length > 0
-                          ? `${recommendations.length} OF ${recommendationTotal} PICKS`
-                          : "PERSONALIZED PICKS"}
-                      </span>
-                    )}
-                    <button type="button" className="taste-preferences-button" onClick={() => setIsTasteSetupOpen(true)}>
-                      {tasteSetupComplete ? "Edit my tastes" : "Set up my taste"}
-                    </button>
-                    {account && (
-                      <button
-                        type="button"
-                        className="refresh-button"
-                        onClick={refreshRecommendations}
-                        disabled={isRecommendationsLoading || recommendationNextOffset === null}
-                        title={recommendationNextOffset === null ? "You’ve seen all current picks." : "Load the next batch of recommendations"}
-                      >
-                        <span aria-hidden="true">↻</span>
-                        {isRecommendationsLoading ? "Loading…" : "Refresh picks"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {!account ? (
-                  tasteSetupComplete ? (
-                    <>
-                      <p className="for-you-message">Your first picks are based on the favorites, artists, genres, and moods you chose. Sign in to save items and keep your taste across devices.</p>
-                      <div className="media-grid recommendation-grid">
-                        {guestRecommendations.map((recommendation) => <MediaCard key={recommendation.item.id} item={recommendation.item} isSaved={false} onToggleSaved={toggleSaved} recommendationReason={recommendation.reason} onExplore={setSelectedSearchItem} onOpenCreator={setSelectedCreator} />)}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="for-you-empty taste-onboarding-cta">
-                      <div><strong>Start with what you already love.</strong><p>Pick favorite films, books, artists, genres, and moods to get a first recommendation batch before you save anything.</p></div>
-                      <button type="button" className="primary-button" onClick={() => setIsTasteSetupOpen(true)}>Choose my tastes <span>↗</span></button>
-                    </div>
-                  )
-                ) : isCheckingAccount || isRecommendationsLoading ? (
-                  <div className="catalog-loading" role="status">Finding your next favorites…</div>
-                ) : recommendations.length > 0 ? (
-                  <>
-                    <p className="for-you-message">{recommendationMessage}</p>
-                    {feedbackActionError && (
-                      <p className="feedback-error" role="alert">{feedbackActionError}</p>
-                    )}
-                    <div className="media-grid recommendation-grid">
-                      {recommendations.map(({ item, reason, feedback }) => (
-                        <MediaCard
-                          key={item.id}
-                          item={item}
-                          isSaved={saved.includes(item.id)}
-                          onToggleSaved={toggleSaved}
-                          onExplore={setSelectedSearchItem}
-                          onOpenCreator={setSelectedCreator}
-                          recommendationReason={reason}
-                          recommendationFeedback={feedback}
-                          feedbackBusy={feedbackBusyIds.includes(item.id)}
-                          onRecommendationFeedback={updateRecommendationFeedback}
-                        />
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="for-you-empty">
-                    {feedbackActionError && (
-                      <p className="feedback-error" role="alert">{feedbackActionError}</p>
-                    )}
-                    <p>{recommendationMessage || "Save a few items or set up your taste to get personalized picks."}</p>
-                    <button type="button" className="text-button" onClick={() => setIsTasteSetupOpen(true)}>Set up your taste →</button>
-                    <button type="button" className="text-button" onClick={() => navigate("Library")}>
-                      Go to your Library →
-                    </button>
-                  </div>
-                )}
-                {recommendationFeedbackItems.length > 0 && (
-                  <div className="feedback-history">
-                    <span className="eyebrow">YOUR FEEDBACK</span>
-                    <ul>
-                      {recommendationFeedbackItems.map(({ item, feedback }) => (
-                        <li key={item.id}>
-                          <span>
-                            <strong>{item.title}</strong>
-                            <small>{feedback === "more" ? "More like this" : "Not for me"}</small>
-                          </span>
-                          <button
-                            type="button"
-                            disabled={feedbackBusyIds.includes(item.id)}
-                            onClick={() => updateRecommendationFeedback(item.id, null)}
-                          >
-                            Undo
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                </section>
-              </details>
-            )}
 
           </>
         )}
