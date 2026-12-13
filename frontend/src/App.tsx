@@ -1666,39 +1666,6 @@ function App() {
                 onSave={(id) => void toggleSaved(id)}
                 onSelect={selectDashboardItem}
                 onExplore={setSelectedSearchItem}
-                controls={
-                  <>
-                    <ThemedSelect
-                      ariaLabel="Media type"
-                      value={category}
-                      options={categories.map((item) => ({ value: item, label: `Media: ${item}` }))}
-                      onChange={(value) => selectCatalogCategory(value as MediaFilter)}
-                    />
-                    <ThemedSelect
-                      ariaLabel="Genre filter"
-                      value={genreFilter}
-                      options={[{ value: "All genres", label: "Genre: All" }, ...availableGenres.map((genre) => ({ value: genre, label: `Genre: ${genre}` }))]}
-                      onChange={(value) => { setGenreFilter(value); setPageNumber(1); }}
-                    />
-                    <ThemedSelect
-                      ariaLabel="Language filter"
-                      value={languageFilter}
-                      options={[{ value: "All languages", label: "Language: All" }, ...availableLanguages.map((language) => ({ value: language, label: `Language: ${languageLabel(language)}` }))]}
-                      onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }}
-                    />
-                    <ThemedSelect
-                      ariaLabel="Items per page"
-                      value={String(pageSize)}
-                      options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} per page` }))}
-                      onChange={(raw) => {
-                        const next = Number(raw);
-                        setPageSize(next);
-                        localStorage.setItem("tastera_catalog_page_size", String(next));
-                        setPageNumber(1);
-                      }}
-                    />
-                  </>
-                }
               />
             )}
 
@@ -1931,6 +1898,34 @@ function App() {
                   </button>
                 ))}
               </div>
+
+              {activePage === "Discover" && (
+                <div className="discover-toolbar" aria-label="Catalog filters">
+                    <ThemedSelect
+                      ariaLabel="Genre filter"
+                      value={genreFilter}
+                      options={[{ value: "All genres", label: "Genre: All" }, ...availableGenres.map((genre) => ({ value: genre, label: `Genre: ${genre}` }))]}
+                      onChange={(value) => { setGenreFilter(value); setPageNumber(1); }}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Language filter"
+                      value={languageFilter}
+                      options={[{ value: "All languages", label: "Language: All" }, ...availableLanguages.map((language) => ({ value: language, label: `Language: ${languageLabel(language)}` }))]}
+                      onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Items per page"
+                      value={String(pageSize)}
+                      options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} per page` }))}
+                      onChange={(raw) => {
+                        const next = Number(raw);
+                        setPageSize(next);
+                        localStorage.setItem("tastera_catalog_page_size", String(next));
+                        setPageNumber(1);
+                      }}
+                    />
+                </div>
+              )}
 
               {activePage === "Library" && account && (
                 <>

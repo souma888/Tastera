@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, Link2, Pause, Play, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { getCatalog, getMediaRelationships, type MediaRelationship } from "../services/catalogApi";
-import { editorialNote } from "../data/connectionEvidence";
+import { editorialNote, sharedCatalogGenres } from "../data/connectionEvidence";
 import { mediaItems } from "../data/media";
 import type { Media, MediaCategory } from "../types/media";
 import "./DiscoverDashboard.css";
@@ -12,8 +12,6 @@ import "./DiscoverDashboard.css";
 const arrivalSeed = mediaItems.find((item) => item.id === "arrival")!;
 const arrivalCover = "/images/arrival-feature.jpg";
 const storyCover = "/images/story-of-your-life-feature.jpg";
-// These two editorial examples also keep the featured panel useful offline.
-const arrivalSuggestions = mediaItems.filter(({ id }) => id === "dune-book" || id === "interstellar");
 export const featuredConnectionHash = "#arrival-adaptation";
 
 const reviewedConnections = [
@@ -58,6 +56,20 @@ const mediaLabels: Record<MediaCategory, string> = {
   Movies: "Film", TV: "TV series", Books: "Book", Music: "Music", Games: "Game", Podcasts: "Podcast",
 };
 
+function titleKey(item: Media) {
+  return `${item.category}:${item.title.trim().toLowerCase()}`;
+}
+
+function catalogMatch(item: Media, other: Media) {
+  if (titleKey(item) === titleKey(other)) return "";
+  const creator = item.creator.trim().toLowerCase();
+  if (creator && creator !== "unknown" && creator === other.creator.trim().toLowerCase()) return "Same creator";
+  const genre = sharedCatalogGenres(item, other)[0];
+  return genre ? `Shared genre · ${genre}` : "";
+}
+
+const featuredSeeds = reviewedConnections.map(({ id }) => mediaItems.find((item) => item.id === id) ?? arrivalSeed);
+
 function isArrival(item: Media) {
   return item.category === "Movies" && item.title.toLowerCase() === "arrival" &&
     item.creator.toLowerCase().includes("denis villeneuve");
@@ -79,52 +91,65 @@ interface DashboardProps {
   onSelect: (item: Media) => void;
   onSave: (id: string) => void;
   onExplore: (item: Media) => void;
-  controls: ReactNode;
   featuredConnectionOpen: boolean;
   onFeaturedConnectionChange: (open: boolean) => void;
 }
 
 export default function DiscoverDashboard({
-  selected, savedIds, savingIds, onSelect, onSave, onExplore, controls, featuredConnectionOpen, onFeaturedConnectionChange,
+  selected, savedIds, savingIds, onSelect, onSave, onExplore, featuredConnectionOpen, onFeaturedConnectionChange,
 }: DashboardProps) {
   const reduceMotion = useReducedMotion();
   const [featureIndex, setFeatureIndex] = useState(0);
   const [pausePreference, setPausePreference] = useState<boolean | null>(null);
   const [heroFocused, setHeroFocused] = useState(false);
   const paused = pausePreference ?? Boolean(reduceMotion);
-  const feature = reviewedConnections[featureIndex];
-  const seed = mediaItems.find(({ id }) => id === feature.id) ?? arrivalSeed;
+  const [liveCatalog, setLiveCatalog] = useState<Media[]>([]);
+  const pool = useMemo(() => [...new Map([...mediaItems, ...liveCatalog].map((entry) => [titleKey(entry), entry])).values()], [liveCatalog]);
+  const features = useMemo(() => {
+    const reviewedKeys = new Set(featuredSeeds.map(titleKey));
+    const eligible = pool.filter((entry) => !reviewedKeys.has(titleKey(entry)) &&
+      pool.filter((other) => catalogMatch(entry, other)).length >= 2);
+    const films = eligible.filter(({ category }) => category === "Movies");
+    const otherMedia = eligible.filter(({ category }) => category !== "Movies");
+    const interleaved = Array.from({ length: Math.max(films.length, otherMedia.length) }, (_, index) =>
+      [films[index], otherMedia[index]].filter(Boolean));
+    const curated = featuredSeeds.map((seed) => liveCatalog.find((entry) =>
+      titleKey(entry) === titleKey(seed) && entry.creator.toLowerCase().includes(seed.creator.toLowerCase())) ?? seed);
+    return [...curated, ...interleaved.flat().slice(0, 30)];
+  }, [liveCatalog, pool]);
   const [reviewedIndex, setReviewedIndex] = useState(0);
   const reviewed = reviewedConnections[reviewedIndex];
-  const [featureItem, setFeatureItem] = useState<{ seedId: string; item: Media }>();
   const [connectionPage, setConnectionPage] = useState<{ id: string; links: MediaRelationship[] }>();
-  const catalogItem = selected ?? (featureItem?.seedId === seed.id ? featureItem.item : undefined);
-  const item = catalogItem ?? seed;
-  const catalogId = catalogItem?.id;
-  const showFeature = !selected || isArrival(item);
-  const heroConnection = selected ? reviewedConnections[0] : feature;
+  const item = selected ?? features[featureIndex % features.length];
+  const catalogId = item.id;
+  const heroConnectionIndex = reviewedConnections.findIndex((_, index) => titleKey(featuredSeeds[index]) === titleKey(item));
+  const heroConnection = reviewedConnections[heroConnectionIndex];
   const isFeaturedFilm = isArrival(item);
   const saved = savedIds.includes(item.id);
 
   useEffect(() => {
     if (paused || selected || featuredConnectionOpen || heroFocused) return;
     const timer = window.setInterval(() => {
-      setFeatureIndex((index) => (index + 1) % reviewedConnections.length);
-    }, 5000);
+      setFeatureIndex((index) => index + 1);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [featuredConnectionOpen, heroFocused, paused, selected]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void getCatalog({ category: seed.category, q: seed.title, limit: 20 }, controller.signal)
-      .then((page) => {
-        const match = page.items.find((entry) => entry.title.toLowerCase() === seed.title.toLowerCase() &&
-          entry.creator.toLowerCase().includes(seed.creator.toLowerCase()));
-        if (match && !controller.signal.aborted) setFeatureItem({ seedId: seed.id, item: match });
-      })
-      .catch(() => { /* The editorial example is available offline. */ });
+    const queries = [
+      ...(["Movies", "Books", "Music"] as const).map((category) => ({ category, limit: 45 })),
+      { category: "Movies" as const, q: "Arrival", limit: 20 },
+    ];
+    for (const query of queries) {
+      void getCatalog(query, controller.signal)
+        .then(({ items }) => {
+          if (!controller.signal.aborted) setLiveCatalog((current) => [...current, ...items]);
+        })
+        .catch(() => { /* The demo catalog also supplies eligible features. */ });
+    }
     return () => controller.abort();
-  }, [seed]);
+  }, []);
 
   useEffect(() => {
     if (!catalogId) return;
@@ -136,28 +161,28 @@ export default function DiscoverDashboard({
   }, [catalogId]);
 
   const links = connectionPage?.id === catalogId ? connectionPage?.links ?? [] : [];
-  const shownLinks = links
-    .filter(({ item: other }) => !isFeaturedFilm || !/stor(?:y|ies) of your life/i.test(other.title))
-    .map(({ item: other, type }) => ({ item: other, label: type.replace(/[_-]/g, " ") }));
-  if (isFeaturedFilm) {
-    for (const suggestion of arrivalSuggestions) {
-      if (!shownLinks.some(({ item: other }) => other.title === suggestion.title && other.category === suggestion.category)) {
-        shownLinks.push({ item: suggestion, label: "Editorial pick" });
-      }
-    }
-  }
-  const visibleLinks = shownLinks.slice(0, isFeaturedFilm ? 2 : 3);
+  const sourced = links.map(({ item: other, type }) => ({ item: other, label: type.replace(/[_-]/g, " ") }));
+  const matches = pool
+    .map((other) => ({ item: other, label: catalogMatch(item, other) }))
+    .filter(({ label }) => label)
+    .sort((left, right) => Number(right.item.category !== item.category) - Number(left.item.category !== item.category) ||
+      (right.item.popularity_score ?? 0) - (left.item.popularity_score ?? 0));
+  const seen = new Set([titleKey(item)]);
+  const visibleLinks = [...sourced, ...matches].filter(({ item: other }) => {
+    const key = titleKey(other);
+    if (seen.has(key) || (isFeaturedFilm && /stor(?:y|ies) of your life/i.test(other.title)) ||
+      (heroConnection?.id === "dune-book" && other.category === "Movies" && /^dune(?: \(2021\))?$/i.test(other.title)) ||
+      (heroConnection?.id === "interstellar" && other.category === "Music" && /interstellar/i.test(other.title))) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, heroConnection ? 2 : 3);
 
   return (
     <section className="discover-dashboard" aria-label="Discover dashboard">
       <header className="discover-intro">
         <h1>Follow what you love into another medium.</h1>
         <p>Start with a film, book, or album. Follow its connections to what you’ll watch, read, or play next.</p>
-        <button type="button" className="discover-outline-action discover-featured-cta" onClick={() => { setReviewedIndex(showFeature && !selected ? featureIndex : 0); onFeaturedConnectionChange(true); }}>
-          <BookOpen size={16} aria-hidden="true" /> Try a connection
-        </button>
       </header>
-      <div className="discover-toolbar" aria-label="Catalog filters">{controls}</div>
       {!selected && (
         <div className="discover-feature-controls">
           <button type="button" className="discover-text-action" onClick={() => setPausePreference(!paused)}>
@@ -168,9 +193,9 @@ export default function DiscoverDashboard({
       )}
       <LazyMotion features={domAnimation}>
         <m.div
-          key={selected?.id ?? feature.id}
+          key={titleKey(item)}
           className="discover-workspace"
-          data-feature={showFeature ? heroConnection.id : undefined}
+          data-feature={heroConnection?.id}
           id="discover-workspace"
           onFocusCapture={() => setHeroFocused(true)}
           onBlurCapture={(event) => {
@@ -194,7 +219,7 @@ export default function DiscoverDashboard({
                 {item.watch_url && <a className="primary-button" href={item.watch_url} target="_blank" rel="noreferrer">
                   <Play size={16} aria-hidden="true" /> Watch options{item.provider_region ? ` (${item.provider_region})` : ""}
                 </a>}
-                {catalogId && <button type="button" className={item.watch_url ? "discover-outline-action" : "discover-outline-action discover-save-primary"} onClick={() => onSave(item.id)} disabled={savingIds.includes(item.id)}>
+                {!mediaItems.some((entry) => entry.id === item.id) && <button type="button" className={item.watch_url ? "discover-outline-action" : "discover-outline-action discover-save-primary"} onClick={() => onSave(item.id)} disabled={savingIds.includes(item.id)}>
                   {saved ? <Check size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
                   {saved ? "Saved to Library" : "Add to Library"}
                 </button>}
@@ -211,10 +236,10 @@ export default function DiscoverDashboard({
               <button type="button" className="discover-text-action" onClick={() => onExplore(item)}>View all <ArrowRight size={14} aria-hidden="true" /></button>
             </div>
             <Dialog.Root open={featuredConnectionOpen} onOpenChange={(open) => {
-              if (open) setReviewedIndex(selected ? 0 : featureIndex);
+              if (open) setReviewedIndex(Math.max(0, heroConnectionIndex));
               onFeaturedConnectionChange(open);
             }}>
-              {showFeature && <Dialog.Trigger asChild>
+              {heroConnection && <Dialog.Trigger asChild>
                   <button type="button" className="discover-relationship discover-relationship-featured" data-media={heroConnection.targetCategory}>
                     <Artwork src={heroConnection.artwork} title={heroConnection.target} className="discover-book-cover" />
                     <span className="discover-relationship-copy">
@@ -228,10 +253,7 @@ export default function DiscoverDashboard({
                 </Dialog.Trigger>}
                 <Dialog.Portal>
                   <Dialog.Overlay className="discover-proof-overlay" />
-                  <Dialog.Content className="discover-proof" onCloseAutoFocus={(event) => {
-                    event.preventDefault();
-                    document.querySelector<HTMLElement>(".discover-featured-cta")?.focus({ preventScroll: true });
-                  }}>
+                  <Dialog.Content className="discover-proof">
                     <Dialog.Close className="discover-proof-close" aria-label="Close connection details"><X size={20} aria-hidden="true" /></Dialog.Close>
                     <Dialog.Title>{reviewed.title}</Dialog.Title>
                     <Dialog.Description>{reviewed.evidence}</Dialog.Description>
@@ -259,7 +281,7 @@ export default function DiscoverDashboard({
                 <ArrowRight className="discover-relationship-arrow" size={16} aria-hidden="true" />
               </button>
             ))}
-            {!showFeature && !visibleLinks.length && <p className="discover-no-links">
+            {!heroConnection && !visibleLinks.length && <p className="discover-no-links">
               {connectionPage?.id !== catalogId ? "Looking for catalog links…" : "Open the connection explorer to see related genres, creators, and themes."}
             </p>}
           </aside>
