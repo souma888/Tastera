@@ -1398,9 +1398,6 @@ function App() {
                 <a className="contact-primary-cta" href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Send a message <span aria-hidden="true">↗</span></a>
                 <span className="contact-hero-footnote">Independent project · Built and improved with community feedback</span>
               </div>
-              <div className="contact-hero-art">
-                <img src="/images/contact-studio.jpg" alt="" />
-              </div>
             </div>
             <div className="contact-section-heading">
               <span className="eyebrow">PICK YOUR PATH</span>

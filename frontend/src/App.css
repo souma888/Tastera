@@ -3095,10 +3095,8 @@
 .contact-hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0,1.2fr) minmax(220px,.8fr);
   align-items: center;
-  gap: clamp(24px,5vw,64px);
-  min-height: 350px;
+  min-height: clamp(420px, 43vw, 560px);
   margin: 4px 0 54px;
   padding: clamp(28px,5vw,58px);
   overflow: hidden;
@@ -3117,23 +3115,6 @@
 .contact-primary-cta:hover { transform: translateY(-2px); border-color: #c8b5ff; }
 .contact-primary-cta span { color: var(--lavender); font-size: 17px; }
 .contact-hero-footnote { display: block; margin-top: 18px; color: var(--text-muted); font-size: 10px; letter-spacing: .035em; }
-.contact-hero-art {
-  position: relative;
-  min-height: 250px;
-  aspect-ratio: 9 / 10;
-  overflow: hidden;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-lg);
-  background: var(--sidebar);
-}
-.contact-hero-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
-}
 .contact-section-heading { margin-bottom: 22px; }
 .contact-section-heading h2 { margin: 8px 0; font-size: clamp(23px,3vw,32px); letter-spacing: -.025em; }
 .contact-section-heading p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
@@ -3161,9 +3142,8 @@
 .contact-message-guide > a:hover { border-color: #b39aff80; }
 .contact-response-note { display: flex; align-items: flex-start; gap: 9px; max-width: none; margin: 20px 0 0; padding: 0 2px 12px; color: var(--text-muted); font-size: 10px; line-height: 1.7; }
 @media (max-width: 760px) {
-  .contact-hero { grid-template-columns: minmax(0,1fr); gap: 12px; min-height: 0; margin-bottom: 38px; padding: 27px 23px 18px; border-radius: 22px; }
+  .contact-hero { min-height: 350px; margin-bottom: 38px; padding: 27px 23px; border-radius: 22px; }
   .contact-hero h1 { max-width: 600px; font-size: clamp(36px,8vw,54px); }
-  .contact-hero-art { min-height: 190px; margin: 0 0 4px; }
   .contact-grid-detailed { grid-template-columns: minmax(0,1fr); }
   .contact-grid-detailed .contact-card { min-height: 0; padding: 20px; }
   .contact-message-guide { grid-template-columns: 40px minmax(0,1fr); gap: 13px; padding: 19px; }

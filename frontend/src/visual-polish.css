@@ -161,7 +161,13 @@ body .connection-explorer {
 }
 .app-shell .community-hero { --section-accent: var(--media-game); }
 .app-shell .about-hero { --section-accent: var(--media-book); }
-.app-shell .contact-hero { --section-accent: var(--media-music); }
+.app-shell .contact-hero {
+  --section-accent: var(--media-music);
+  background:
+    linear-gradient(90deg, #141620 5%, #141620e6 42%, #1416205c 76%, #14162018),
+    url("/images/contact-bookshop-window.jpg") 74% center / cover no-repeat,
+    var(--surface);
+}
 .app-shell :is(.community-hero, .info-hero, .about-hero, .contact-hero, .ml-lab-hero) h1 > span {
   color: var(--section-accent);
 }
@@ -215,7 +221,12 @@ body .connection-explorer {
       url("/images/community-record-shop.jpg") 69% center / cover no-repeat,
       var(--surface);
   }
-  .contact-hero-art { aspect-ratio: 16 / 9; }
+  .app-shell .contact-hero {
+    background:
+      linear-gradient(90deg, #141620f2 6%, #141620bd 70%, #14162081),
+      url("/images/contact-bookshop-window.jpg") 72% center / cover no-repeat,
+      var(--surface);
+  }
 }
 
 .app-shell .guide-page .info-hero {
