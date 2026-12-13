@@ -31,12 +31,6 @@ function getArtworkCredit(item: MediaCardProps["item"]) {
   return null;
 }
 
-function formatMetadataDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
-}
-
 function formatProviderRegion(region: string) {
   if (!/^[A-Z]{2}$/i.test(region)) return region;
   try { return new Intl.DisplayNames(["en"], { type: "region" }).of(region) ?? region; }
@@ -77,7 +71,6 @@ export default function MediaCard({
     ["album", "unclassified", "unknown"].includes(item.genre.trim().toLowerCase())
       ? "Genre not provided"
       : item.genre;
-  const metadataDate = item.updated_at ? formatMetadataDate(item.updated_at) : null;
 
   const sharedGenre = connectionReference && connectionReference.id !== item.id && connectionReference.category !== item.category
     ? sharedCatalogGenres(connectionReference, item)[0]
@@ -152,7 +145,6 @@ export default function MediaCard({
         {onOpenCreator ? <button type="button" className="creator-link" onClick={() => onOpenCreator(item.creator)}>{item.creator} · View creator</button> : item.creator}
       </p>
       {item.watch_url && <a className="where-to-watch-link" href={item.watch_url} target="_blank" rel="noreferrer" aria-label={`View watch options for ${item.title}${item.provider_region ? ` in ${formatProviderRegion(item.provider_region)}` : ""} (TMDb)`}>View watch options{item.provider_region ? ` · ${formatProviderRegion(item.provider_region)}` : ""} ↗</a>}
-      {item.source && item.updated_at && <p className="media-data-freshness"><span>{item.source}</span><span>{metadataDate ? `Updated ${metadataDate}` : "Metadata date unavailable"}</span></p>}
       {(reason || note) && <p className="recommendation-reason">
         <span>{reason ? "WHY IT CONNECTS" : "CATALOG NOTE"}</span>
         {reason || note}
