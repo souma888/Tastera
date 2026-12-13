@@ -1213,7 +1213,7 @@ function App() {
                 <p>Tastera is an independent project for finding connections across films, books, and music. Start with something you know and see what it leads to.</p>
                 <div className="about-hero-actions">
                   <button type="button" className="primary-button" onClick={() => openGuideFeature("Discover")}>Explore TASTERA <span>↗</span></button>
-                  <a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">Explore the open-source project ↗</a>
+                  <a href="https://github.com/souma888/Tastera_" target="_blank" rel="noreferrer">Explore the open-source project ↗</a>
                 </div>
               </div>
               <div className="about-hero-visual" aria-hidden="true">
@@ -1296,7 +1296,7 @@ function App() {
 
             <div className="about-project-footer">
               <img className="about-project-mark" src="/favicon.svg" width={60} height={60} alt="" />
-              <div className="about-project-copy"><span className="eyebrow">AN INDEPENDENT PROJECT</span><h2>Made for the curious.</h2><p>TASTERA is developed by Soumadip Karan. The source code, issues, and ongoing work are public. The aim is to make cross-media discovery more personal, more transparent, and more fun to explore.</p><div className="about-links"><a href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">GitHub repository ↗</a><a href="https://github.com/souma888" target="_blank" rel="noreferrer">Developer profile ↗</a><a href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Share feedback ↗</a></div></div>
+              <div className="about-project-copy"><span className="eyebrow">AN INDEPENDENT PROJECT</span><h2>Made for the curious.</h2><p>TASTERA is developed by Soumadip Karan. The source code, issues, and ongoing work are public. The aim is to make cross-media discovery more personal, more transparent, and more fun to explore.</p><div className="about-links"><a href="https://github.com/souma888/Tastera_" target="_blank" rel="noreferrer">GitHub repository ↗</a><a href="https://github.com/souma888" target="_blank" rel="noreferrer">Developer profile ↗</a><a href="mailto:soumadipkaran8@gmail.com?subject=TASTERA%20feedback">Share feedback ↗</a></div></div>
             </div>
             <div className="about-provider-credit"><span className="about-provider-mark">TMDB</span><p><strong>Movie data and images</strong><span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">The Movie Database ↗</a></div>
           </section>
@@ -1331,7 +1331,7 @@ function App() {
               </article>
               <article className="contact-card contact-card-github">
                 <span className="contact-icon contact-github"><ContactLogo kind="github" /></span>
-                <div><span className="eyebrow">OPEN SOURCE</span><h3>GitHub repository</h3><p>Explore the implementation, report a reproducible issue, or follow the project's progress.</p><a className="contact-card-link" href="https://github.com/souma888/Tastera" target="_blank" rel="noreferrer">View TASTERA source <span aria-hidden="true">↗</span></a></div>
+                <div><span className="eyebrow">OPEN SOURCE</span><h3>GitHub repository</h3><p>Explore the implementation, report a reproducible issue, or follow the project's progress.</p><a className="contact-card-link" href="https://github.com/souma888/Tastera_" target="_blank" rel="noreferrer">View TASTERA source <span aria-hidden="true">↗</span></a></div>
               </article>
             </div>
             <div className="contact-message-guide">
