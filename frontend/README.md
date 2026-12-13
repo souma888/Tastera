@@ -13,22 +13,22 @@ React, TypeScript, and Vite client for the TASTERA cross-media discovery app.
 - **For You and Settings:** personalized onboarding, mixed recommendations, batch refresh, configurable category proportions, movie ranking strategy, and persisted “More like this” / “Not for me” feedback.
 - **ML Lab:** compare genre, movie item-item, and embedding ranking with Precision@K, Recall@K, NDCG@K, catalog coverage, and diversity when the evaluation cohort is large enough.
 - **Profile:** saved-item counts, category and genre patterns, recent saves, and feedback summaries.
-- **Collections:** themed shelves and shareable snapshot links stored locally in the browser; edits do not sync to an already shared copy.
+- **Collections:** signed-in shelves sync with the API. Public account links reflect subsequent edits and can be revoked by making a collection private. Guest collections are stored in the browser and are shared as static snapshots.
 - **Guide, About, Contact:** in-app help, scope and limitations, and developer contact links.
 
 The pathway explorer makes only claims supported by the fields available: creator credits, normalized genre tags, shared concepts in curated editorial notes, and explicitly labeled user activity. The catalog does not consistently record settings or influences, so those are not inferred. Connection pathways explain relationships; they do not predict user preference. For You uses a transparent recommendation baseline and has not established cross-media model quality.
 
 ## Local development
 
-Use a current Node.js LTS release and npm:
+Use Node 22.12 or later and npm:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Vite prints its local address, usually `http://localhost:5173`. The API client defaults to `/api/v1`. In production, Vercel rewrites that same-origin path to the Render API; the production client intentionally ignores an absolute `VITE_API_BASE_URL` override to avoid bypassing the proxy. For a local FastAPI server on port 8000, create `frontend/.env.local`:
+Vite prints its local address, usually `http://localhost:5173`. The API client defaults to `/api/v1`, which Vite proxies to `http://127.0.0.1:8000` during development. Set `TASTERA_DEV_API_ORIGIN` before starting Vite to use another upstream. In production, Vercel rewrites that same-origin path to the Render API; the production client intentionally ignores an absolute `VITE_API_BASE_URL` override to avoid bypassing the proxy. For a local FastAPI server on port 8000, create `frontend/.env.local`:
 
 ```text
 VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
@@ -58,3 +58,13 @@ These commands check the TypeScript/Vite production build and lint rules. They d
 | `src/types/` | Shared TypeScript models |
 
 See [project status](../docs/PROJECT_STATUS.md) and the [roadmap](../docs/roadmap.md) for completed work and current gaps.
+
+
+## Browser checks
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+These tests start an isolated SQLite API and a local Vite server. Install the backend dependencies first and activate the Python environment, or set `TASTERA_PYTHON` to its Python executable.

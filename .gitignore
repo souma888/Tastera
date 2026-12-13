@@ -33,6 +33,7 @@ data/raw/
 data/interim/
 data/processed/
 data/external/
+data/**/ol_dump_*.txt.gz
 *.db
 *.sqlite
 *.sqlite3
@@ -57,3 +58,7 @@ desktop.ini
 *.log
 .vercel
 .env*
+
+# Browser test outputs
+frontend/playwright-report/
+frontend/test-results/
