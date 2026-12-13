@@ -22,13 +22,14 @@
 .discover-dashboard { margin-top: 14px; }
 .discover-toolbar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .8fr);
-  gap: 9px;
-  padding-bottom: 13px;
+  width: min(100%, 660px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  padding-bottom: 10px;
 }
-.discover-toolbar .themed-select { width: 100%; min-width: 0; }
-.discover-toolbar .themed-select-trigger { min-height: 42px; }
-.discover-toolbar .themed-select-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.discover-toolbar .themed-select-trigger { min-height: 36px; padding: 6px 9px; gap: 6px; font-size: 12px; }
+.discover-toolbar .themed-select-menu { min-width: max(100%, 130px); }
+.discover-toolbar .themed-select-option { padding: 7px 8px; gap: 5px; overflow-wrap: anywhere; }
 
 .discover-workspace {
   display: grid;
@@ -175,8 +176,9 @@
 }
 @media (max-width: 650px) {
   .discover-workspace { scroll-margin-top: 100px; }
-  .discover-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .discover-toolbar .themed-select-trigger { min-height: 44px; }
+  .discover-toolbar { gap: 4px; }
+  .discover-toolbar .themed-select-trigger { min-height: 40px; padding-inline: 5px; font-size: 11px; }
+  .discover-toolbar .themed-select:nth-last-child(-n+2) .themed-select-menu { left: auto; right: 0; }
   .discover-overview { grid-template-columns: minmax(80px, .55fr) minmax(0, 1fr); gap: 13px; padding: 3px 0 8px; }
   .discover-title-info { padding-top: 0; }
   .discover-title-info h2 { font-size: 30px; }

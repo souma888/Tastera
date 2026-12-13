@@ -2482,9 +2482,8 @@
 .hero-art-overlay { background: linear-gradient(90deg,#17121e 0%,#17121e58 24%,transparent 67%),linear-gradient(0deg,#17121ec2 0%,transparent 38%); }
 .hero-collage img { object-fit: contain; background: transparent; }
 
-.discovery-prompts { margin: 26px 0 4px; }
-.discovery-prompts-heading { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-.discovery-prompts-heading > span:last-child { color: var(--text-muted); font-size: 11px; }
+.discovery-prompts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 10px; }
+.discover-toolbar + .search-result-summary { margin-top: 4px; }
 .discovery-prompt-list, .collection-templates { display: flex; flex-wrap: wrap; gap: 8px; }
 .discovery-prompt-list button, .collection-templates button { border: 1px solid var(--border); border-radius: 999px; padding: 9px 13px; color: var(--text-secondary); background: #ffffff05; font-size: 11px; transition: .16s ease; }
 .discovery-prompt-list button:hover, .discovery-prompt-list button.selected, .collection-templates button:hover { color: var(--text-primary); border-color: var(--lavender); background: #b39aff18; }

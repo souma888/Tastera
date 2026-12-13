@@ -1884,7 +1884,7 @@ function App() {
 
               {activePage === "Discover" && (
                 <section className="discovery-prompts" aria-label="Mood and occasion discovery">
-                  <div className="discovery-prompts-heading"><span className="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><span>Browse by feeling or moment</span></div>
+                  <span className="eyebrow">Browse by mood</span>
                   <div className="discovery-prompt-list">
                     {discoveryPrompts.map((prompt) => (
                       <button
@@ -1906,46 +1906,52 @@ function App() {
                 </section>
               )}
 
-              <div className="category-tabs" aria-label="Filter by category">
-                {categories.map((item) => (
-                  <button
-                    type="button"
-                    key={item}
-                    className={category === item ? "selected" : ""}
-                    data-media={item}
-                    aria-pressed={category === item}
-                    onClick={() => selectCatalogCategory(item)}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-
-              {activePage === "Discover" && (
-                <div className="discover-toolbar" aria-label="Catalog filters">
-                    <ThemedSelect
-                      ariaLabel="Genre filter"
-                      value={genreFilter}
-                      options={[{ value: "All genres", label: "Genre: All" }, ...availableGenres.map((genre) => ({ value: genre, label: `Genre: ${genre}` }))]}
-                      onChange={(value) => { setGenreFilter(value); setPageNumber(1); }}
-                    />
-                    <ThemedSelect
-                      ariaLabel="Language filter"
-                      value={languageFilter}
-                      options={[{ value: "All languages", label: "Language: All" }, ...availableLanguages.map((language) => ({ value: language, label: `Language: ${languageLabel(language)}` }))]}
-                      onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }}
-                    />
-                    <ThemedSelect
-                      ariaLabel="Items per page"
-                      value={String(pageSize)}
-                      options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} per page` }))}
-                      onChange={(raw) => {
-                        const next = Number(raw);
-                        setPageSize(next);
-                        localStorage.setItem("tastera_catalog_page_size", String(next));
-                        setPageNumber(1);
-                      }}
-                    />
+              {activePage === "Discover" ? (
+                <div className="discover-toolbar" role="group" aria-label="Catalog filters">
+                  <ThemedSelect
+                    ariaLabel="Media type"
+                    value={category}
+                    options={categories.map((item) => ({ value: item, label: item === "All" ? "All media" : item }))}
+                    onChange={(value) => selectCatalogCategory(value as MediaFilter)}
+                  />
+                  <ThemedSelect
+                    ariaLabel="Genre filter"
+                    value={genreFilter}
+                    options={[{ value: "All genres", label: "All genres" }, ...availableGenres.map((genre) => ({ value: genre, label: genre }))]}
+                    onChange={(value) => { setGenreFilter(value); setPageNumber(1); }}
+                  />
+                  <ThemedSelect
+                    ariaLabel="Language filter"
+                    value={languageFilter}
+                    options={[{ value: "All languages", label: "All languages" }, ...availableLanguages.map((language) => ({ value: language, label: languageLabel(language) }))]}
+                    onChange={(value) => { setLanguageFilter(value); setPageNumber(1); }}
+                  />
+                  <ThemedSelect
+                    ariaLabel="Items per page"
+                    value={String(pageSize)}
+                    options={[50, 100, 150].map((count) => ({ value: String(count), label: `${count} per page` }))}
+                    onChange={(raw) => {
+                      const next = Number(raw);
+                      setPageSize(next);
+                      localStorage.setItem("tastera_catalog_page_size", String(next));
+                      setPageNumber(1);
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="category-tabs" aria-label="Filter by category">
+                  {categories.map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      className={category === item ? "selected" : ""}
+                      data-media={item}
+                      aria-pressed={category === item}
+                      onClick={() => selectCatalogCategory(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
                 </div>
               )}
 
