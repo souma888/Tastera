@@ -314,15 +314,17 @@ export default function TasteMap({ savedItems, feedbackItems, catalog, onExplore
           </div>
         </div>
 
-        <aside className="taste-detail">
-          <span className="eyebrow">SELECTED CONNECTION</span>
-          <div className={`detail-symbol detail-${selected.kind}`}>
-            {selected.kind === "movie" ? "▶" : selected.kind === "book" ? "▤" : selected.kind === "music" ? "♫" : selected.kind === "theme" ? "✳" : "✦"}
+        <aside className="taste-detail" aria-labelledby="taste-detail-title">
+          <div className="taste-detail-summary">
+            <span className="eyebrow">SELECTED CONNECTION</span>
+            <div className={`detail-symbol detail-${selected.kind}`}>
+              {selected.kind === "movie" ? "▶" : selected.kind === "book" ? "▤" : selected.kind === "music" ? "♫" : selected.kind === "theme" ? "✳" : "✦"}
+            </div>
+            <span className="detail-kind">{kindLabel[selected.kind]}</span>
+            <h2 id="taste-detail-title">{selected.label}</h2>
+            <p>{selected.description}</p>
+            <div className="connection-note"><span>WHY IT CONNECTS</span><p>{selected.connection}</p></div>
           </div>
-          <span className="detail-kind">{kindLabel[selected.kind]}</span>
-          <h2>{selected.label}</h2>
-          <p>{selected.description}</p>
-          <div className="connection-note"><span>WHY IT CONNECTS</span><p>{selected.connection}</p></div>
           <section className="taste-related-items" aria-labelledby="taste-related-heading">
             <span className="detail-kind">EXPLORE THE CATALOG</span>
             <h3 id="taste-related-heading">{relatedTitle}</h3>

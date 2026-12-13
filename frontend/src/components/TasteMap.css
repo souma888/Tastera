@@ -95,7 +95,7 @@
 
 .taste-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 265px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -103,7 +103,7 @@
 .taste-canvas {
   position: relative;
   min-width: 0;
-  min-height: 560px;
+  block-size: clamp(400px, 74svh, 760px);
   overflow: hidden;
   isolation: isolate;
   cursor: grab;
@@ -363,10 +363,11 @@
 .legend-theme { background: var(--lavender-hover); }
 
 .taste-detail {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 20px 28px;
   min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
   padding: 22px;
   border: 1px solid var(--taste-border);
   border-radius: 18px;
@@ -375,7 +376,9 @@
     var(--taste-panel);
 }
 
-.taste-detail > .eyebrow {
+.taste-detail-summary { min-width: 0; }
+
+.taste-detail-summary > .eyebrow {
   color: var(--text-muted);
 }
 
@@ -383,7 +386,7 @@
   display: grid;
   width: 66px;
   height: 66px;
-  margin: 28px 0 18px;
+  margin: 14px 0 10px;
   place-items: center;
   border: 1px solid #ffffff15;
   border-radius: 18px;
@@ -407,7 +410,7 @@
   overflow-wrap: anywhere;
 }
 
-.taste-detail > p {
+.taste-detail-summary > p {
   margin: 0;
   color: var(--text-secondary);
   font-size: 12px;
@@ -438,8 +441,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 28px;
+  grid-column: 1 / -1;
+  padding-top: 10px;
+  border-top: 1px solid var(--taste-border);
   color: var(--text-muted);
   font-size: 10px;
 }
@@ -451,12 +455,12 @@
 
 .taste-related-items {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
   width: 100%;
   gap: 8px;
-  margin-top: 20px;
   overflow-wrap: anywhere;
 }
+.taste-related-items > :not(.taste-related-item) { grid-column: 1 / -1; }
 .taste-related-items > .detail-kind { color: var(--text-muted); font-size: 8px; }
 .taste-related-items h3 { margin: 0 0 2px; font: 600 14px/1.35 var(--font-heading); }
 .taste-related-item {
@@ -512,36 +516,10 @@
   line-height: 1.6;
 }
 
-@media (max-width: 1050px) {
-  .taste-layout {
-    grid-template-columns: minmax(0, 1fr) 225px;
-  }
-
-  .taste-canvas {
-    min-height: 500px;
-  }
-}
-
 @media (max-width: 760px) {
-  .taste-heading {
-    align-items: flex-start;
-  }
-
-  .taste-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .taste-canvas {
-    min-height: 500px;
-  }
-
-  .taste-detail {
-    min-height: 280px;
-  }
-
-  .detail-footer {
-    margin-top: 20px;
-  }
+  .taste-heading { align-items: flex-start; }
+  .taste-canvas { block-size: clamp(380px, 62svh, 500px); }
+  .taste-detail { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {
@@ -564,10 +542,6 @@
 
   .taste-stat strong {
     font-size: 24px;
-  }
-
-  .taste-canvas {
-    min-height: 430px;
   }
 
   .taste-node {
